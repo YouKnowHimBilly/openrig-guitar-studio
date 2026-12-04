@@ -2,7 +2,7 @@
 
 **Feel Free to Play** — A clean-room, DRM-free macOS **VST3**, **AU**, and **Standalone** guitar rig studio built with C++20, JUCE 8, and `NeuralAmpModelerCore`.
 
-- **Author:** Brian DiMaria (`youknowhim@gmail.com`)
+- **Author:** Brian DiMaria & Gemini 4 Neon (`youknowhim@gmail.com`)
 - **GitHub:** https://github.com/YouKnowHimBilly/openrig-guitar-studio
 
 ---
