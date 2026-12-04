@@ -1,6 +1,6 @@
 # Third-Party Notices & Licenses
 
-OpenRig Guitar Studio integrates the following open-source third-party components:
+OpenRig Guitar Studio targets **Microsoft Windows** (`x86` + `x64`) and **macOS** (`arm64` + `x86_64`) and integrates the following open-source third-party components:
 
 ## 1. NeuralAmpModelerCore
 - **Project:** https://github.com/sdatkinson/NeuralAmpModelerCore

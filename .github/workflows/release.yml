@@ -111,15 +111,15 @@ jobs:
           Copy-Item -Force LICENSE, THIRD_PARTY_NOTICES.md, README.md $stage/
 
           $installTxt = @"
-          OpenRig Guitar Studio — Windows (Universal x86 + x64) Installation
-          ==================================================================
+          OpenRig Guitar Studio — Microsoft Windows (Universal x86 + x64) Installation
+          ============================================================================
 
           1. Copy "OpenRig Guitar Studio.vst3" (contains both 64-bit x86_64-win and 32-bit x86-win) to:
                C:\Program Files\Common Files\VST3\
 
           2. Optional Standalone Apps:
-               - "OpenRig Guitar Studio (x64).exe" (64-bit Windows)
-               - "OpenRig Guitar Studio (x86).exe" (32-bit Windows)
+               - "OpenRig Guitar Studio (x64).exe" (64-bit Microsoft Windows)
+               - "OpenRig Guitar Studio (x86).exe" (32-bit Microsoft Windows)
 
           User presets are stored in:
             %USERPROFILE%\Documents\OpenRig Presets\

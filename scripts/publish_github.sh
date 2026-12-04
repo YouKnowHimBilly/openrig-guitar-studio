@@ -23,7 +23,7 @@ FULL_REPO="${REPO_OWNER}/${REPO_NAME}"
 # Create repo if it does not exist yet
 if ! gh repo view "$FULL_REPO" >/dev/null 2>&1; then
   gh repo create "$FULL_REPO" --public \
-    --description "OpenRig Guitar Studio — DRM-free macOS VST3/AU/Standalone guitar amp, Neural Amp Modeler (.nam), IR cabinet & FX studio" \
+    --description "OpenRig Guitar Studio — DRM-free Microsoft Windows (x86/x64) & macOS (Universal) VST3/AU/Standalone guitar amp, Neural Amp Modeler (.nam), IR cabinet & FX studio" \
     --source=. --remote=origin
 fi
 

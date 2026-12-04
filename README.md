@@ -1,9 +1,31 @@
 # OpenRig Guitar Studio
 
-**Feel Free to Play** — A clean-room, DRM-free **macOS (Universal arm64 + x86_64 VST3 / AU / Standalone)** and **Windows (Universal x86 + x64 VST3 / Standalone)** guitar rig studio built with C++20, JUCE 8, and `NeuralAmpModelerCore`.
+**Feel Free to Play** — A clean-room, DRM-free **Microsoft Windows** (Universal `x86` + `x64` VST3 / Standalone) and **macOS** (Universal `arm64` + `x86_64` VST3 / AU / Standalone) guitar rig studio built with C++20, JUCE 8, and `NeuralAmpModelerCore`.
 
 - **Author:** Brian DiMaria & Gemini 4 Neon (`youknowhim@gmail.com`)
 - **GitHub:** https://github.com/YouKnowHimBilly/openrig-guitar-studio
+
+---
+
+## Supported Platforms & Installation
+
+Prebuilt releases for **Microsoft Windows** and **macOS** are published on the [GitHub Releases](https://github.com/YouKnowHimBilly/openrig-guitar-studio/releases) page:
+
+### Microsoft Windows (`x86` + `x64` Universal)
+Download `OpenRig-Guitar-Studio-vX.Y.Z-Windows-x86-x64.zip`:
+- **VST3 (Universal 32-bit & 64-bit bundle):** Copy `OpenRig Guitar Studio.vst3` (contains both `Contents/x86_64-win` and `Contents/x86-win`) to:
+  ```text
+  C:\Program Files\Common Files\VST3\
+  ```
+- **Standalone Apps:** Run `OpenRig Guitar Studio (x64).exe` (64-bit Microsoft Windows) or `OpenRig Guitar Studio (x86).exe` (32-bit Microsoft Windows).
+- **User Presets Folder:** `%USERPROFILE%\Documents\OpenRig Presets\`
+
+### macOS (`arm64` + `x86_64` Universal)
+Download `OpenRig-Guitar-Studio-vX.Y.Z-macOS-Universal.zip`:
+- **VST3:** Copy `OpenRig Guitar Studio.vst3` to `~/Library/Audio/Plug-Ins/VST3/`
+- **Audio Unit (AU):** Copy `OpenRig Guitar Studio.component` to `~/Library/Audio/Plug-Ins/Components/`
+- **Standalone App:** Copy `OpenRig Guitar Studio.app` to `/Applications/`
+- **User Presets Folder:** `~/Documents/OpenRig Presets/`
 
 ---
 
@@ -23,11 +45,32 @@
 8. **Post-FX 3 — Reverb**: Spring Tank, Studio Plate, and Ambient Hall.
 9. **Output**: Master Output level, -0.3 dBFS Brickwall Limiter, and stereo LED meters.
 
-Includes **40 searchable factory presets** across 9 categories plus **`[User]` presets** saved automatically to `~/Documents/OpenRig Presets` (selectable via the preset dropdown, `<`/`>` arrows, `"User"` category filter, and keyword search), and a live interactive signal-chain bar (double-click any group to toggle).
+Includes **40 searchable factory presets** across 9 categories plus **`[User]` presets** saved automatically to your `Documents\OpenRig Presets` folder on Microsoft Windows or `~/Documents/OpenRig Presets` on macOS (selectable via the preset dropdown, `<`/`>` arrows, `"User"` category filter, and keyword search), and a live interactive signal-chain bar (double-click any group to toggle).
 
 ---
 
 ## Building from Source
+
+### Microsoft Windows (Universal `x64` + `x86` via MSVC)
+
+```powershell
+git clone --recursive https://github.com/YouKnowHimBilly/openrig-guitar-studio.git
+cd openrig-guitar-studio
+
+# 64-bit x64 build & tests
+cmake -B build-x64 -A x64 -DOPENRIG_COPY_PLUGIN=OFF
+cmake --build build-x64 --config Release --parallel
+.\build-x64\OpenRigDspTests_artefacts\Release\OpenRigDspTests.exe
+.\build-x64\OpenRigVst3HostTest_artefacts\Release\OpenRigVst3HostTest.exe `
+  ".\build-x64\OpenRigGuitarStudio_artefacts\Release\VST3\OpenRig Guitar Studio.vst3"
+
+# 32-bit x86 build & tests
+cmake -B build-x86 -A Win32 -DOPENRIG_COPY_PLUGIN=OFF
+cmake --build build-x86 --config Release --parallel
+.\build-x86\OpenRigDspTests_artefacts\Release\OpenRigDspTests.exe
+.\build-x86\OpenRigVst3HostTest_artefacts\Release\OpenRigVst3HostTest.exe `
+  ".\build-x86\OpenRigGuitarStudio_artefacts\Release\VST3\OpenRig Guitar Studio.vst3"
+```
 
 ### macOS (Universal `arm64` + `x86_64`)
 
@@ -37,32 +80,7 @@ cd openrig-guitar-studio
 
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOPENRIG_UNIVERSAL=ON
 cmake --build build
-```
 
-### Windows (Universal `x64` + `x86`)
-
-```powershell
-git clone --recursive https://github.com/YouKnowHimBilly/openrig-guitar-studio.git
-cd openrig-guitar-studio
-
-# 64-bit x64 build
-cmake -B build-x64 -G "Visual Studio 17 2022" -A x64 -DOPENRIG_COPY_PLUGIN=OFF
-cmake --build build-x64 --config Release --parallel
-
-# 32-bit x86 build
-cmake -B build-x86 -G "Visual Studio 17 2022" -A Win32 -DOPENRIG_COPY_PLUGIN=OFF
-cmake --build build-x86 --config Release --parallel
-```
-
-Prebuilt **macOS Universal** and **Windows Universal (`x86` + `x64`)** releases are also built automatically by GitHub Actions on every tagged release.
-
-The build automatically installs the plugins locally to:
-- `~/Library/Audio/Plug-Ins/VST3/OpenRig Guitar Studio.vst3`
-- `~/Library/Audio/Plug-Ins/Components/OpenRig Guitar Studio.component`
-
-## Testing & Release Packaging
-
-```sh
 # DSP & processor unit tests
 ./build/OpenRigDspTests_artefacts/Release/OpenRigDspTests
 
@@ -76,9 +94,11 @@ auval -v aufx Orgs Oprg
 # Build Universal Binary, run tests, and package dist/*.zip + .sha256
 ./scripts/package_release.sh
 
-# Push source, tag, and upload release to GitHub (requires `gh auth login`)
+# Push source, tag, and trigger Microsoft Windows + macOS GitHub Release builds
 ./scripts/publish_github.sh
 ```
+
+Prebuilt **Microsoft Windows Universal (`x86` + `x64`)** and **macOS Universal (`arm64` + `x86_64`)** releases are built automatically by GitHub Actions on every tagged release.
 
 ---
 
