@@ -1,0 +1,23 @@
+# Build & distribution artifacts
+build/
+build-*/
+dist/
+out/
+
+# macOS / IDE metadata
+.DS_Store
+**/.DS_Store
+*.swp
+*~
+.vscode/
+.idea/
+*.xcuserstate
+xcuserdata/
+
+# Compiled binaries if placed outside build/
+*.vst3
+*.component
+*.app
+*.dSYM
+*.zip
+*.dmg
