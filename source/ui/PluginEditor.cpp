@@ -438,8 +438,12 @@ void OpenRigAudioProcessorEditor::timerCallback()
     outMeterR.setLevel(rig.getOutputPeakR());
     tunerWidget.setReading(rig.getTuner().analyze());
 
-    if (aboutPopup.isVisible() && !logoBounds.contains(getMouseXYRelative()))
-        aboutPopup.setVisible(false);
+    if (aboutPopup.isVisible())
+    {
+        const auto rel = getMouseXYRelative();
+        if (!logoBounds.contains(rel) && !aboutPopup.getBounds().contains(rel))
+            aboutPopup.setVisible(false);
+    }
 
     repaint(signalChainBounds);
 }
@@ -521,9 +525,10 @@ void OpenRigAudioProcessorEditor::mouseMove(const juce::MouseEvent& event)
 {
     const auto pos = event.getPosition();
 
-    const bool overLogo = logoBounds.contains(pos);
-    if (aboutPopup.isVisible() != overLogo)
-        aboutPopup.setVisible(overLogo);
+    const bool overLogoOrPopup = logoBounds.contains(pos)
+                              || (aboutPopup.isVisible() && aboutPopup.getBounds().contains(pos));
+    if (aboutPopup.isVisible() != overLogoOrPopup)
+        aboutPopup.setVisible(overLogoOrPopup);
 
     int hit = -1;
     for (int i = 0; i < static_cast<int>(signalChainNodeBounds.size()); ++i)
@@ -545,7 +550,8 @@ void OpenRigAudioProcessorEditor::mouseMove(const juce::MouseEvent& event)
 
 void OpenRigAudioProcessorEditor::mouseExit(const juce::MouseEvent&)
 {
-    if (aboutPopup.isVisible())
+    const auto rel = getMouseXYRelative();
+    if (aboutPopup.isVisible() && !logoBounds.contains(rel) && !aboutPopup.getBounds().contains(rel))
         aboutPopup.setVisible(false);
 
     if (hoveredChainNode != -1)
@@ -793,7 +799,8 @@ void OpenRigAudioProcessorEditor::resized()
 
     // --- Top Bar (70px) ---
     logoBounds = { 12, 4, 174, 62 };
-    aboutPopup.setBounds(14, 68, 404, 70);
+    // Flush against bottom of logoBounds (y = 65) so moving mouse down into the About card never hits a gap
+    aboutPopup.setBounds(14, 65, 412, 74);
     aboutPopup.toFront(false);
 
     auto topBar = area.removeFromTop(70).reduced(12, 10);

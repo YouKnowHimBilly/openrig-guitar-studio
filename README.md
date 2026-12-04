@@ -1,6 +1,6 @@
 # OpenRig Guitar Studio
 
-**Feel Free to Play** — A clean-room, DRM-free macOS **VST3**, **AU**, and **Standalone** guitar rig studio built with C++20, JUCE 8, and `NeuralAmpModelerCore`.
+**Feel Free to Play** — A clean-room, DRM-free **macOS (Universal arm64 + x86_64 VST3 / AU / Standalone)** and **Windows (Universal x86 + x64 VST3 / Standalone)** guitar rig studio built with C++20, JUCE 8, and `NeuralAmpModelerCore`.
 
 - **Author:** Brian DiMaria & Gemini 4 Neon (`youknowhim@gmail.com`)
 - **GitHub:** https://github.com/YouKnowHimBilly/openrig-guitar-studio
@@ -29,14 +29,32 @@ Includes **40 searchable factory presets** across 9 categories plus **`[User]` p
 
 ## Building from Source
 
+### macOS (Universal `arm64` + `x86_64`)
+
 ```sh
 git clone --recursive https://github.com/YouKnowHimBilly/openrig-guitar-studio.git
 cd openrig-guitar-studio
 
-# Configure & build (Universal Binary: arm64 + x86_64)
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOPENRIG_UNIVERSAL=ON
 cmake --build build
 ```
+
+### Windows (Universal `x64` + `x86`)
+
+```powershell
+git clone --recursive https://github.com/YouKnowHimBilly/openrig-guitar-studio.git
+cd openrig-guitar-studio
+
+# 64-bit x64 build
+cmake -B build-x64 -G "Visual Studio 17 2022" -A x64 -DOPENRIG_COPY_PLUGIN=OFF
+cmake --build build-x64 --config Release --parallel
+
+# 32-bit x86 build
+cmake -B build-x86 -G "Visual Studio 17 2022" -A Win32 -DOPENRIG_COPY_PLUGIN=OFF
+cmake --build build-x86 --config Release --parallel
+```
+
+Prebuilt **macOS Universal** and **Windows Universal (`x86` + `x64`)** releases are also built automatically by GitHub Actions on every tagged release.
 
 The build automatically installs the plugins locally to:
 - `~/Library/Audio/Plug-Ins/VST3/OpenRig Guitar Studio.vst3`

@@ -578,7 +578,7 @@ void testSignalChainDoubleClickToggle()
     expect(!isOn(openrig::params::modPower) && !isOn(openrig::params::delayPower) && isOn(openrig::params::reverbPower),
            "Second double-click on POST FX did not restore prior active post-FX modules");
 
-    // Hover over OpenRig logo area shows About popup; leaving hides it
+    // Hover over OpenRig logo area shows About popup; moving down into the popup keeps it open for clicking the URL
     expect(!editor->isAboutPopupVisible(), "About popup should be hidden initially");
     const auto logoCenter = editor->getLogoHoverBounds().getCentre().toFloat();
     juce::MouseEvent enterLogo(
@@ -590,7 +590,23 @@ void testSignalChainDoubleClickToggle()
     editor->mouseMove(enterLogo);
     expect(editor->isAboutPopupVisible(), "About popup should appear when hovering over OpenRig logo");
 
-    const juce::Point<float> outsidePos(350.0f, 35.0f);
+    // Verify moving mouse down into About popup keeps it open and link button is clickable inside it
+    const auto popupCenter = editor->getAboutPopupBounds().getCentre().toFloat();
+    juce::MouseEvent moveInsidePopup(
+        juce::Desktop::getInstance().getMainMouseSource(),
+        popupCenter, juce::ModifierKeys(),
+        0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+        editor, editor, juce::Time::getCurrentTime(),
+        popupCenter, juce::Time::getCurrentTime(), 0, false);
+    editor->mouseMove(moveInsidePopup);
+    expect(editor->isAboutPopupVisible(), "About popup should stay open while moving mouse into it to click the URL");
+    expect(editor->getAboutPopup().getLinkButton().getURL().toString(false)
+           == "https://github.com/YouKnowHimBilly/openrig-guitar-studio",
+           "About popup hyperlink URL mismatch");
+    expect(editor->getAboutPopup().getLinkButton().getWidth() > 250,
+           "About popup hyperlink button has invalid bounds");
+
+    const juce::Point<float> outsidePos(500.0f, 35.0f);
     juce::MouseEvent leaveLogo(
         juce::Desktop::getInstance().getMainMouseSource(),
         outsidePos, juce::ModifierKeys(),

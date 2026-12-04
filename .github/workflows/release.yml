@@ -41,15 +41,126 @@ jobs:
       - name: Package macOS Universal release archive
         run: ./scripts/package_release.sh --skip-build
 
-      - name: Upload workflow artifact
+      - name: Upload macOS artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OpenRig-Guitar-Studio-macOS-Universal
+          name: dist-macos
           path: dist/*
 
-      - name: Create GitHub Release on tag push
-        if: startsWith(github.ref, 'refs/tags/v')
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure Windows x64 (MSVC)
+        run: |
+          cmake -B build-x64 -G "Visual Studio 17 2022" -A x64 `
+            -DOPENRIG_COPY_PLUGIN=OFF
+
+      - name: Build Windows x64 (Release)
+        run: cmake --build build-x64 --config Release --parallel
+
+      - name: Test Windows x64 DSP & VST3 Host
+        run: |
+          .\build-x64\OpenRigDspTests_artefacts\Release\OpenRigDspTests.exe
+          .\build-x64\OpenRigVst3HostTest_artefacts\Release\OpenRigVst3HostTest.exe `
+            ".\build-x64\OpenRigGuitarStudio_artefacts\Release\VST3\OpenRig Guitar Studio.vst3"
+
+      - name: Configure Windows x86 / Win32 (MSVC)
+        run: |
+          cmake -B build-x86 -G "Visual Studio 17 2022" -A Win32 `
+            -DOPENRIG_COPY_PLUGIN=OFF
+
+      - name: Build Windows x86 / Win32 (Release)
+        run: cmake --build build-x86 --config Release --parallel
+
+      - name: Test Windows x86 DSP & VST3 Host
+        run: |
+          .\build-x86\OpenRigDspTests_artefacts\Release\OpenRigDspTests.exe
+          .\build-x86\OpenRigVst3HostTest_artefacts\Release\OpenRigVst3HostTest.exe `
+            ".\build-x86\OpenRigGuitarStudio_artefacts\Release\VST3\OpenRig Guitar Studio.vst3"
+
+      - name: Package Universal Windows (x86 + x64) VST3 & Standalone
+        shell: pwsh
+        run: |
+          $cmake = Get-Content CMakeLists.txt -Raw
+          if ($cmake -match 'project\(OpenRigGuitarStudio VERSION ([0-9]+\.[0-9]+\.[0-9]+)') {
+            $version = $Matches[1]
+          } else {
+            throw "Could not parse version from CMakeLists.txt"
+          }
+
+          $stage = "dist/OpenRig-Guitar-Studio-v$version-Windows-x86-x64"
+          $zipPath = "dist/OpenRig-Guitar-Studio-v$version-Windows-x86-x64.zip"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $stage, $zipPath, "$zipPath.sha256"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+
+          # Create Universal Windows VST3 bundle containing both x86_64-win and x86-win
+          $vst3Dest = "$stage/OpenRig Guitar Studio.vst3"
+          Copy-Item -Recurse -Force "build-x64/OpenRigGuitarStudio_artefacts/Release/VST3/OpenRig Guitar Studio.vst3" $vst3Dest
+          Copy-Item -Recurse -Force "build-x86/OpenRigGuitarStudio_artefacts/Release/VST3/OpenRig Guitar Studio.vst3/Contents/x86-win" "$vst3Dest/Contents/x86-win"
+
+          # Include both x64 and x86 Standalone executables
+          Copy-Item -Force "build-x64/OpenRigGuitarStudio_artefacts/Release/Standalone/OpenRig Guitar Studio.exe" "$stage/OpenRig Guitar Studio (x64).exe"
+          Copy-Item -Force "build-x86/OpenRigGuitarStudio_artefacts/Release/Standalone/OpenRig Guitar Studio.exe" "$stage/OpenRig Guitar Studio (x86).exe"
+
+          Copy-Item -Force LICENSE, THIRD_PARTY_NOTICES.md, README.md $stage/
+
+          $installTxt = @"
+          OpenRig Guitar Studio — Windows (Universal x86 + x64) Installation
+          ==================================================================
+
+          1. Copy "OpenRig Guitar Studio.vst3" (contains both 64-bit x86_64-win and 32-bit x86-win) to:
+               C:\Program Files\Common Files\VST3\
+
+          2. Optional Standalone Apps:
+               - "OpenRig Guitar Studio (x64).exe" (64-bit Windows)
+               - "OpenRig Guitar Studio (x86).exe" (32-bit Windows)
+
+          User presets are stored in:
+            %USERPROFILE%\Documents\OpenRig Presets\
+          "@
+          Set-Content -Path "$stage/INSTALL.txt" -Value $installTxt -Encoding UTF8
+
+          Compress-Archive -Path $stage -DestinationPath $zipPath -CompressionLevel Optimal
+          $hash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path "$zipPath.sha256" -Value "$hash  $(Split-Path -Leaf $zipPath)" -Encoding ASCII
+          Remove-Item -Recurse -Force $stage
+
+          Get-ChildItem dist
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows
+          path: dist/*
+
+  release:
+    needs: [ build-macos, build-windows ]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-macos
+          path: release-assets
+
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-windows
+          path: release-assets
+
+      - name: Upload release assets to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: release-assets/*
           generate_release_notes: true

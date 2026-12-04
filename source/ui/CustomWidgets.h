@@ -258,8 +258,22 @@ class AboutHoverPopup final : public juce::Component {
 public:
     AboutHoverPopup()
     {
-        setInterceptsMouseClicks(false, false);
+        setInterceptsMouseClicks(true, true);
         setAlwaysOnTop(true);
+
+        linkButton.setButtonText("https://github.com/YouKnowHimBilly/openrig-guitar-studio");
+        linkButton.setURL(juce::URL("https://github.com/YouKnowHimBilly/openrig-guitar-studio"));
+        linkButton.setFont(juce::FontOptions(11.0f, juce::Font::bold), false, juce::Justification::centredLeft);
+        linkButton.setColour(juce::HyperlinkButton::textColourId, palette::accentAmber);
+        linkButton.setTooltip("Open OpenRig Guitar Studio on GitHub");
+        addAndMakeVisible(linkButton);
+    }
+
+    void resized() override
+    {
+        auto textArea = getLocalBounds().reduced(12, 8);
+        textArea.removeFromTop(35); // space for Author + "For more info. visit:"
+        linkButton.setBounds(textArea);
     }
 
     void paint(juce::Graphics& g) override
@@ -294,12 +308,12 @@ public:
         g.setFont(juce::FontOptions(11.0f));
         g.drawText("For more info. visit:",
                    textArea.removeFromTop(15.0f), juce::Justification::centredLeft, false);
-
-        g.setColour(palette::accentAmber);
-        g.setFont(juce::FontOptions(11.0f, juce::Font::bold));
-        g.drawText("https://github.com/YouKnowHimBilly/openrig-guitar-studio",
-                   textArea, juce::Justification::centredLeft, false);
     }
+
+    juce::HyperlinkButton& getLinkButton() noexcept { return linkButton; }
+
+private:
+    juce::HyperlinkButton linkButton;
 };
 
 } // namespace openrig::ui

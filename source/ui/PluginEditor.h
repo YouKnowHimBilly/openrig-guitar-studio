@@ -22,6 +22,8 @@ public:
 
     bool isAboutPopupVisible() const noexcept { return aboutPopup.isVisible(); }
     juce::Rectangle<int> getLogoHoverBounds() const noexcept { return logoBounds; }
+    juce::Rectangle<int> getAboutPopupBounds() const noexcept { return aboutPopup.getBounds(); }
+    ui::AboutHoverPopup& getAboutPopup() noexcept { return aboutPopup; }
 
 private:
     struct PresetEntry {
