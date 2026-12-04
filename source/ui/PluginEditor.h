@@ -20,6 +20,9 @@ public:
     void mouseMove(const juce::MouseEvent& event) override;
     void mouseExit(const juce::MouseEvent& event) override;
 
+    bool isAboutPopupVisible() const noexcept { return aboutPopup.isVisible(); }
+    juce::Rectangle<int> getLogoHoverBounds() const noexcept { return logoBounds; }
+
 private:
     struct PresetEntry {
         bool isUser = false;
@@ -118,6 +121,8 @@ private:
     std::unique_ptr<ComboAtt>  aCompMode, aDriveType, aAmpModel, aCabModel, aModType, aDelayType, aReverbType;
 
     std::unique_ptr<juce::FileChooser> activeChooser;
+    ui::AboutHoverPopup aboutPopup;
+    juce::Rectangle<int> logoBounds { 12, 4, 174, 62 };
     juce::Rectangle<int> signalChainBounds;
     std::array<juce::Rectangle<int>, 7> signalChainNodeBounds;
     int hoveredChainNode = -1;

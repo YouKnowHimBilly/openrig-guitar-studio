@@ -207,6 +207,8 @@ OpenRigAudioProcessorEditor::OpenRigAudioProcessorEditor(OpenRigAudioProcessor& 
 
     makeKnob(kOutputLevel,  outputPanel, outputLevel,   "OUTPUT",    ui::palette::accentEmerald, " dB");
 
+    addChildComponent(aboutPopup);
+
     setSize(1200, 740);
     startTimerHz(24);
 }
@@ -435,6 +437,10 @@ void OpenRigAudioProcessorEditor::timerCallback()
     outMeterL.setLevel(rig.getOutputPeakL());
     outMeterR.setLevel(rig.getOutputPeakR());
     tunerWidget.setReading(rig.getTuner().analyze());
+
+    if (aboutPopup.isVisible() && !logoBounds.contains(getMouseXYRelative()))
+        aboutPopup.setVisible(false);
+
     repaint(signalChainBounds);
 }
 
@@ -514,6 +520,11 @@ void OpenRigAudioProcessorEditor::mouseDoubleClick(const juce::MouseEvent& event
 void OpenRigAudioProcessorEditor::mouseMove(const juce::MouseEvent& event)
 {
     const auto pos = event.getPosition();
+
+    const bool overLogo = logoBounds.contains(pos);
+    if (aboutPopup.isVisible() != overLogo)
+        aboutPopup.setVisible(overLogo);
+
     int hit = -1;
     for (int i = 0; i < static_cast<int>(signalChainNodeBounds.size()); ++i)
     {
@@ -534,6 +545,9 @@ void OpenRigAudioProcessorEditor::mouseMove(const juce::MouseEvent& event)
 
 void OpenRigAudioProcessorEditor::mouseExit(const juce::MouseEvent&)
 {
+    if (aboutPopup.isVisible())
+        aboutPopup.setVisible(false);
+
     if (hoveredChainNode != -1)
     {
         hoveredChainNode = -1;
@@ -778,6 +792,10 @@ void OpenRigAudioProcessorEditor::resized()
     auto area = getLocalBounds();
 
     // --- Top Bar (70px) ---
+    logoBounds = { 12, 4, 174, 62 };
+    aboutPopup.setBounds(14, 68, 404, 70);
+    aboutPopup.toFront(false);
+
     auto topBar = area.removeFromTop(70).reduced(12, 10);
     topBar.removeFromLeft(174); // brand logo space
 

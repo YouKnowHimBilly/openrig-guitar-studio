@@ -254,4 +254,52 @@ private:
     juce::Colour accent;
 };
 
+class AboutHoverPopup final : public juce::Component {
+public:
+    AboutHoverPopup()
+    {
+        setInterceptsMouseClicks(false, false);
+        setAlwaysOnTop(true);
+    }
+
+    void paint(juce::Graphics& g) override
+    {
+        const auto bounds = getLocalBounds().toFloat();
+
+        // Subtle outer shadow
+        g.setColour(juce::Colours::black.withAlpha(0.55f));
+        g.fillRoundedRectangle(bounds.translated(0.0f, 2.0f), 8.0f);
+
+        // Card background
+        g.setColour(juce::Colour(0xff171c25));
+        g.fillRoundedRectangle(bounds, 7.0f);
+
+        // Top amber accent strip
+        g.setColour(palette::accentAmber);
+        g.fillRoundedRectangle(bounds.getX() + 1.0f, bounds.getY() + 1.0f, bounds.getWidth() - 2.0f, 2.5f, 1.5f);
+
+        // Border
+        g.setColour(palette::accentAmber.withAlpha(0.65f));
+        g.drawRoundedRectangle(bounds.reduced(0.5f), 7.0f, 1.0f);
+
+        auto textArea = bounds.reduced(12.0f, 8.0f);
+        textArea.removeFromTop(2.0f);
+
+        g.setColour(palette::textPrimary);
+        g.setFont(juce::FontOptions(12.0f, juce::Font::bold));
+        g.drawText("Authored by Brian DiMaria and Gemini 4 Neon",
+                   textArea.removeFromTop(18.0f), juce::Justification::centredLeft, false);
+
+        g.setColour(palette::textSecondary);
+        g.setFont(juce::FontOptions(11.0f));
+        g.drawText("For more info. visit:",
+                   textArea.removeFromTop(15.0f), juce::Justification::centredLeft, false);
+
+        g.setColour(palette::accentAmber);
+        g.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+        g.drawText("https://github.com/YouKnowHimBilly/openrig-guitar-studio",
+                   textArea, juce::Justification::centredLeft, false);
+    }
+};
+
 } // namespace openrig::ui

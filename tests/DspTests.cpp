@@ -577,6 +577,28 @@ void testSignalChainDoubleClickToggle()
     dblClickNode(5);
     expect(!isOn(openrig::params::modPower) && !isOn(openrig::params::delayPower) && isOn(openrig::params::reverbPower),
            "Second double-click on POST FX did not restore prior active post-FX modules");
+
+    // Hover over OpenRig logo area shows About popup; leaving hides it
+    expect(!editor->isAboutPopupVisible(), "About popup should be hidden initially");
+    const auto logoCenter = editor->getLogoHoverBounds().getCentre().toFloat();
+    juce::MouseEvent enterLogo(
+        juce::Desktop::getInstance().getMainMouseSource(),
+        logoCenter, juce::ModifierKeys(),
+        0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+        editor, editor, juce::Time::getCurrentTime(),
+        logoCenter, juce::Time::getCurrentTime(), 0, false);
+    editor->mouseMove(enterLogo);
+    expect(editor->isAboutPopupVisible(), "About popup should appear when hovering over OpenRig logo");
+
+    const juce::Point<float> outsidePos(350.0f, 35.0f);
+    juce::MouseEvent leaveLogo(
+        juce::Desktop::getInstance().getMainMouseSource(),
+        outsidePos, juce::ModifierKeys(),
+        0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+        editor, editor, juce::Time::getCurrentTime(),
+        outsidePos, juce::Time::getCurrentTime(), 0, false);
+    editor->mouseMove(leaveLogo);
+    expect(!editor->isAboutPopupVisible(), "About popup should hide when mouse leaves logo area");
 }
 
 } // namespace
