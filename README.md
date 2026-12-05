@@ -31,6 +31,8 @@ Download `OpenRig-Guitar-Studio-vX.Y.Z-macOS-Universal.zip`:
 
 ## Features & Signal Chain
 
+![OpenRig Guitar Studio UI](docs/openrig-guitar-studio.png)
+
 1. **Input & Gate**: Input Trim (-24 to +24 dB), smooth hysteresis Noise Gate, and live lock-free YIN Chromatic Tuner.
 2. **Pre-FX 1 — Comp / Boost / Wah**: Optical Comp, Studio FET, Clean Boost, Auto-Wah Filter, and **1776** (1176-style ultra-fast FET limiting amp).
 3. **Pre-FX 2 — Drive / Fuzz**: Green OD, Blues Drive, Rodent Dist, Vintage Fuzz, **Unicorn** (Klon Centaur-style dual-path transparent germanium overdrive), and **Octave Fuzz** (Octavia full-wave octave-up + touch-sensitive Fuzz Face).
