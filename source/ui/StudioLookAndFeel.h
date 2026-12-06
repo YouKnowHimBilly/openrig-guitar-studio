@@ -59,14 +59,14 @@ public:
         const bool enabled = slider.isEnabled();
         const auto activeAccent = enabled ? accent : palette::textMuted;
 
-        // Uniform illumination curve across every knob:
-        // lowest tick (sliderPos = 0.0) is barely illuminated; highest tick (sliderPos = 1.0) is full bright.
+        // Uniform illumination curve across every knob (+15% brighter sweep on lit ticks & center ring):
+        // lowest tick (sliderPos = 0.0) is barely illuminated; sweeps up 15% brighter to vivid glow.
         const float intensity    = enabled ? std::clamp(sliderPos, 0.0f, 1.0f) : 0.0f;
-        const float ringAlpha    = 0.22f + 0.78f * intensity;
-        const float haloAlpha    = 0.04f + 0.34f * intensity;
-        const float litTickAlpha = 0.24f + 0.76f * intensity;
-        const float ptrAlpha     = 0.38f + 0.62f * intensity;
-        const auto glowCol       = activeAccent.brighter(0.28f * intensity);
+        const float ringAlpha    = std::min(1.0f, 0.22f + 0.90f * intensity);
+        const float haloAlpha    = 0.04f + 0.40f * intensity;
+        const float litTickAlpha = std::min(1.0f, 0.24f + 0.88f * intensity);
+        const float ptrAlpha     = std::min(1.0f, 0.38f + 0.72f * intensity);
+        const auto glowCol       = activeAccent.brighter(0.43f * intensity);
 
         const float tickOuterR  = radius - 0.75f;
         const float tickInnerR  = radius * 0.78f;
