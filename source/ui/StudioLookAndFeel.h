@@ -59,6 +59,30 @@ public:
         const bool enabled = slider.isEnabled();
         const auto activeAccent = enabled ? accent : palette::textMuted;
 
+        // Compute illumination intensity (0.0 = barely illuminated, 1.0 = full bright glow):
+        // - For bipolar dB knobs spanning 0.0 dB (e.g. -24..+12 dB, -12..+18 dB):
+        //   at <= 0.0 dB intensity is 0.0 (barely illuminated), ramping smoothly to 1.0 at max +dB.
+        // - For unipolar knobs (0..10, 0..100%, Hz, ms, Gate):
+        //   ramps smoothly with sliderPos (0.0 -> 1.0).
+        float intensity = sliderPos;
+        const double minVal = slider.getMinimum();
+        const double maxVal = slider.getMaximum();
+        if (minVal < 0.0 && maxVal > 0.0)
+        {
+            const double val = slider.getValue();
+            intensity = (val <= 0.0)
+                ? 0.0f
+                : static_cast<float>(std::clamp(val / maxVal, 0.0, 1.0));
+        }
+        if (!enabled)
+            intensity = 0.0f;
+
+        const float ringAlpha    = 0.22f + 0.78f * intensity;
+        const float haloAlpha    = 0.04f + 0.34f * intensity;
+        const float litTickAlpha = 0.24f + 0.76f * intensity;
+        const float ptrAlpha     = 0.38f + 0.62f * intensity;
+        const auto glowCol       = activeAccent.brighter(0.28f * intensity);
+
         const float tickOuterR  = radius - 0.75f;
         const float tickInnerR  = radius * 0.78f;
         const float tickLen     = tickOuterR - tickInnerR;
@@ -71,7 +95,7 @@ public:
         // 1. Crisp, well-spaced outer radial tick ring (exact vector pill shapes, zero double-stroke bloat)
         const int numTicks = (radius >= 42.0f) ? 31 : ((radius >= 28.0f) ? 25 : 21);
         const float tickW  = std::clamp(radius * 0.040f, 1.25f, 2.0f);
-        const auto unlitTickCol = juce::Colour(0xff141820).interpolatedWith(activeAccent, 0.28f);
+        const auto unlitTickCol = juce::Colour(0xff141820).interpolatedWith(activeAccent, 0.12f + 0.12f * intensity);
 
         juce::Path baseTick;
         baseTick.addRoundedRectangle(-tickW * 0.5f, -tickOuterR, tickW, tickLen, tickW * 0.5f);
@@ -82,7 +106,7 @@ public:
             const float a = rotaryStartAngle + t * (rotaryEndAngle - rotaryStartAngle);
 
             const bool isLit = (t <= sliderPos + 0.002f) && (sliderPos > 0.001f);
-            g.setColour(isLit ? activeAccent.withAlpha(0.82f) : unlitTickCol);
+            g.setColour(isLit ? glowCol.withAlpha(litTickAlpha) : unlitTickCol);
             g.fillPath(baseTick, juce::AffineTransform::rotation(a).translated(centre.x, centre.y));
         }
 
@@ -148,11 +172,11 @@ public:
         g.setGradientFill(faceGrad);
         g.fillEllipse(centre.x - faceR, centre.y - faceR, faceR * 2.0f, faceR * 2.0f);
 
-        // 4. Full 360-degree crisp glowing accent ring inside the knob face
+        // 4. Full 360-degree glowing accent ring inside the knob face (brightness scales with dB / level)
         const float ringStroke = std::clamp(radius * 0.056f, 1.6f, 2.8f);
-        g.setColour(activeAccent.withAlpha(0.20f));
-        g.drawEllipse(centre.x - glowRingR, centre.y - glowRingR, glowRingR * 2.0f, glowRingR * 2.0f, ringStroke * 2.1f);
-        g.setColour(activeAccent);
+        g.setColour(glowCol.withAlpha(haloAlpha));
+        g.drawEllipse(centre.x - glowRingR, centre.y - glowRingR, glowRingR * 2.0f, glowRingR * 2.0f, ringStroke * 2.3f);
+        g.setColour(glowCol.withAlpha(ringAlpha));
         g.drawEllipse(centre.x - glowRingR, centre.y - glowRingR, glowRingR * 2.0f, glowRingR * 2.0f, ringStroke);
 
         // 5. Crisp radial pointer: inner bar from glowing ring to face edge + glowing outer pointer tick
@@ -162,18 +186,18 @@ public:
         // Inner pointer bar (connects seamlessly to the 360-degree ring out to the face edge)
         juce::Path innerPtr;
         innerPtr.addRoundedRectangle(-ptrW * 0.5f, -(faceR + 0.6f), ptrW, (faceR + 0.6f) - glowRingR + ringStroke * 0.35f, ptrW * 0.35f);
-        g.setColour(activeAccent);
+        g.setColour(glowCol.withAlpha(ptrAlpha));
         g.fillPath(innerPtr, rotToAngle);
 
         // Outer glowing pointer tick (exact pill geometry aligned directly with inner pointer)
         juce::Path outerPtrHalo;
         outerPtrHalo.addRoundedRectangle(-ptrW * 0.85f, -(tickOuterR + 0.6f), ptrW * 1.7f, tickLen + 1.2f, ptrW * 0.85f);
-        g.setColour(activeAccent.withAlpha(0.28f));
+        g.setColour(glowCol.withAlpha(haloAlpha * 0.9f));
         g.fillPath(outerPtrHalo, rotToAngle);
 
         juce::Path outerPtr;
         outerPtr.addRoundedRectangle(-ptrW * 0.5f, -(tickOuterR + 0.4f), ptrW, tickLen + 0.8f, ptrW * 0.5f);
-        g.setColour(activeAccent.brighter(0.20f));
+        g.setColour(glowCol.withAlpha(ptrAlpha));
         g.fillPath(outerPtr, rotToAngle);
     }
 
