@@ -76,8 +76,8 @@ public:
     void resized() override
     {
         auto area = getLocalBounds();
-        titleLabel.setBounds(area.removeFromTop(15));
-        valueLabel.setBounds(area.removeFromBottom(14));
+        titleLabel.setBounds(area.removeFromTop(14));
+        valueLabel.setBounds(area.removeFromBottom(13));
         slider.setBounds(area);
     }
 
