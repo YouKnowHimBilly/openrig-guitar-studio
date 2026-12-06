@@ -1,0 +1,217 @@
+================================================================================
+OPENRIG GUITAR STUDIO — AI PRESET GENERATOR SPECIFICATION (FOR GEMINI / LLMs)
+================================================================================
+Plugin: OpenRig Guitar Studio (v1.5.8+)
+Author: Brian DiMaria & Gemini 4 Neon
+GitHub: https://github.com/YouKnowHimBilly/openrig-guitar-studio
+
+INSTRUCTIONS FOR THE AI ASSISTANT:
+--------------------------------------------------------------------------------
+The user has uploaded this specification file and will describe a guitar tone,
+artist, song, genre, or vibe they want.
+
+Your job is to design a musical, realistic guitar rig preset for OpenRig Guitar
+Studio and output a SINGLE, valid `.openrig` XML code block that the user can
+copy, paste, and save directly into their `Documents/OpenRig Presets/` folder.
+
+OUTPUT RULES:
+1. Always output ONE complete, valid XML block starting with:
+     <?xml version="1.0" encoding="UTF-8"?>
+     <OpenRigState customIrPath="" customNamPath="">
+   and ending with:
+     </OpenRigState>
+2. Include ALL 45 <PARAM id="..." value="..."/> tags listed below.
+3. Every `value` MUST be a plain number (integer or float) within the exact
+   min/max range documented below. Do NOT put units like "dB", "%", or "Hz"
+   inside the `value` attribute.
+4. Boolean switches use `0` (Off) or `1` (On).
+5. Choice/dropdown parameters use their 0-based integer index (`0`, `1`, `2`, ...).
+6. Keep levels musical:
+   - Avoid excessive Reverb Mix (typically 4–14% for rhythm/lead, 24–42% for
+     surf/ambient, 0% / off for tight thrash/metal).
+   - Keep `limiter_power` set to `1` and `output_level` around `-1.5` to `0.5`
+     so presets stay balanced in a DAW mix.
+7. Suggest a clean filename (e.g., `Texas_Flood_Blues.openrig`) and briefly
+   explain the signal chain choices you made in 2–3 sentences.
+
+================================================================================
+SIGNAL CHAIN ORDER
+================================================================================
+Input Trim -> Noise Gate -> PRE 1 (Comp/Boost/Wah) -> PRE 2 (Drive/Fuzz)
+  -> AMPLIFIER -> CABINET & MIC -> POST 1 (Modulation) -> POST 2 (Delay)
+  -> POST 3 (Reverb) -> Output Level -> Output Limiter (-0.3 dBFS)
+
+================================================================================
+COMPLETE PARAMETER REFERENCE (45 PARAMETERS)
+================================================================================
+
+--- 1. INPUT & NOISE GATE ---
+input_trim       : float  -24.0 to 24.0  (dB)    Default: 0.0
+gate_power       : bool   0 or 1                 Default: 1
+gate_threshold   : float  -80.0 to -10.0 (dB)    Default: -58.0
+                   (Use -64 to -56 for clean/blues, -54 to -46 for rock,
+                    -44 to -34 for tight high-gain metal/djent.)
+
+--- 2. PRE-FX 1: COMP / BOOST / WAH ---
+comp_power       : bool   0 or 1                 Default: 0
+comp_mode        : int    0 to 4                 Default: 0
+                   0 = Optical Comp    (smooth warm LA-2A-style sustain)
+                   1 = Studio FET      (fast punchy studio compression)
+                   2 = Clean Boost     (transparent JFET push with top-end sheen)
+                   3 = Auto-Wah Filter (funky dynamic envelope filter / wah)
+                   4 = 1776            (1176-style ultra-fast FET limiting amp,
+                                        4:1 -> 20:1 "all-buttons" punch)
+comp_sustain     : float  0.0 to 100.0   (%)     Default: 45.0
+                   (Compression amount / Boost drive / Auto-Wah sensitivity)
+comp_level       : float  -12.0 to 18.0  (dB)    Default: 2.0
+
+--- 3. PRE-FX 2: DRIVE / FUZZ ---
+drive_power      : bool   0 or 1                 Default: 0
+drive_type       : int    0 to 5                 Default: 0
+                   0 = Green OD     (Tube Screamer mid-hump tightener / boost)
+                   1 = Blues Drive  (transparent asymmetric warm breakup)
+                   2 = Rodent Dist  (ProCo Rat aggressive hard-clip distortion)
+                   3 = Vintage Fuzz (wooly germanium fuzz wall)
+                   4 = Unicorn      (Klon Centaur dual-path clean + germanium OD)
+                   5 = Octave Fuzz  (Roger Mayer Octavia octave-up + Fuzz Face)
+drive_gain       : float  0.0 to 100.0   (%)     Default: 45.0
+drive_tone       : float  0.0 to 100.0   (%)     Default: 55.0
+drive_level      : float  -12.0 to 12.0  (dB)    Default: 0.0
+
+--- 4. AMPLIFIER (4x OVERSAMPLED) ---
+amp_power        : bool   0 or 1                 Default: 1
+amp_model        : int    0 to 10                Default: 0
+                   0  = Blackface Clean   ('65 Deluxe-style scooped American clean/breakup)
+                   1  = Showstage Clean   ('64 Twin/Showman ultra-high-headroom clean)
+                   2  = Tweed Deluxe      ('55 woody mid-forward crunch, lush rectifier sag)
+                   3  = British Chime     ('63 AC30 Class-A top-boost sparkle & jangle)
+                   4  = Boutique ODS      ('82 Dumble-style velvety singing mid overdrive)
+                   5  = Plexi Super Lead  ('68 100W Marshall classic rock roar)
+                   6  = Hot-Rod 80s Lead  (modded 80s JCM800 tight rock/shred lead)
+                   7  = Modern High-Gain  (90s Dual-Rectifier massive metal rhythm/lead)
+                   8  = Tight Metal 100   (modern surgical high-gain / djent precision)
+                   9  = Studio Console DI (clean warm transformer direct console preamp)
+                   10 = Prophesy EL34     (rack-preamp thrash clarity -> cranked EL34 100/100)
+amp_gain         : float  0.0 to 10.0            Default: 4.2
+amp_bass         : float  0.0 to 10.0            Default: 5.2
+amp_mid          : float  0.0 to 10.0            Default: 5.0
+amp_treble       : float  0.0 to 10.0            Default: 5.8
+amp_presence     : float  0.0 to 10.0            Default: 5.0
+amp_master       : float  0.0 to 10.0            Default: 6.0
+amp_bright       : bool   0 or 1                 Default: 0
+
+--- 5. CABINET & MIC SIMULATOR ---
+cab_power        : bool   0 or 1                 Default: 1
+cab_model        : int    0 to 7                 Default: 0
+                   0 = 1x12 Open Vintage  (warm airy American combo)
+                   1 = 1x12 Boutique EVM  (tight focused mid-forward ODS/fusion)
+                   2 = 2x12 British Blue  (chimey Alnico top end)
+                   3 = 2x12 Stage Twin    (wide punchy clean/surf projection)
+                   4 = 4x10 Tweed Combo   (snappy woody blues/country/funk)
+                   5 = 4x12 Classic Green (woody closed-back classic rock stack)
+                   6 = 4x12 Modern V30    (tight aggressive upper-mid rock/metal)
+                   7 = Studio Direct      (full-range DI / console cab bypass)
+cab_mic_pos      : float  0.0 to 100.0   (%)     Default: 25.0
+                   (0 = bright on-axis, 100 = warm/dark off-axis)
+cab_low_cut      : float  20.0 to 250.0  (Hz)    Default: 65.0
+cab_high_cut     : float  3000.0 to 18000.0 (Hz) Default: 9500.0
+cab_room         : float  0.0 to 100.0   (%)     Default: 14.0
+
+--- 6. POST-FX 1: MODULATION ---
+mod_power        : bool   0 or 1                 Default: 0
+mod_type         : int    0 to 4                 Default: 0
+                   0 = Stereo Chorus
+                   1 = Vintage Tremolo
+                   2 = Analog Phaser
+                   3 = Rotary Speaker (Leslie-style dual-speed horn/drum)
+                   4 = Optical Vibe   (1969 Uni-Vibe 4-stage photocell swirl)
+mod_rate         : float  0.1 to 10.0    (Hz)    Default: 1.4
+mod_depth        : float  0.0 to 100.0   (%)     Default: 45.0
+mod_mix          : float  0.0 to 100.0   (%)     Default: 38.0
+
+--- 7. POST-FX 2: DELAY ---
+delay_power      : bool   0 or 1                 Default: 0
+delay_type       : int    0 to 2                 Default: 0
+                   0 = Tape Echo        (warm wow/flutter + tape feedback saturation)
+                   1 = Analog BBD       (dark vintage bucket-brigade repeats)
+                   2 = Stereo Ping-Pong (wide rhythmic stereo bounces)
+delay_time       : float  40.0 to 1200.0 (ms)    Default: 360.0
+delay_sync       : bool   0 or 1                 Default: 0
+delay_feedback   : float  0.0 to 90.0    (%)     Default: 36.0
+delay_mix        : float  0.0 to 100.0   (%)     Default: 26.0
+
+--- 8. POST-FX 3: REVERB ---
+reverb_power     : bool   0 or 1                 Default: 1
+reverb_type      : int    0 to 2                 Default: 0
+                   0 = Spring Tank  (vintage amp spring reverb)
+                   1 = Studio Plate (smooth studio plate reverb)
+                   2 = Ambient Hall (lush expansive hall)
+reverb_decay     : float  0.0 to 100.0   (%)     Default: 42.0
+reverb_tone      : float  0.0 to 100.0   (%)     Default: 58.0
+reverb_mix       : float  0.0 to 100.0   (%)     Default: 12.0
+
+--- 9. OUTPUT ---
+output_level     : float  -24.0 to 12.0  (dB)    Default: 0.0
+limiter_power    : bool   0 or 1                 Default: 1
+
+================================================================================
+VALID EXAMPLE `.openrig` FILE TEMPLATE
+================================================================================
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenRigState customIrPath="" customNamPath="">
+  <PARAM id="input_trim" value="0.5"/>
+  <PARAM id="gate_power" value="1"/>
+  <PARAM id="gate_threshold" value="-58.0"/>
+  <PARAM id="comp_power" value="1"/>
+  <PARAM id="comp_mode" value="4"/>
+  <PARAM id="comp_sustain" value="48.0"/>
+  <PARAM id="comp_level" value="2.0"/>
+  <PARAM id="drive_power" value="1"/>
+  <PARAM id="drive_type" value="4"/>
+  <PARAM id="drive_gain" value="44.0"/>
+  <PARAM id="drive_tone" value="58.0"/>
+  <PARAM id="drive_level" value="2.5"/>
+  <PARAM id="amp_power" value="1"/>
+  <PARAM id="amp_model" value="0"/>
+  <PARAM id="amp_gain" value="5.2"/>
+  <PARAM id="amp_bass" value="5.2"/>
+  <PARAM id="amp_mid" value="5.8"/>
+  <PARAM id="amp_treble" value="6.0"/>
+  <PARAM id="amp_presence" value="5.6"/>
+  <PARAM id="amp_master" value="6.8"/>
+  <PARAM id="amp_bright" value="0"/>
+  <PARAM id="cab_power" value="1"/>
+  <PARAM id="cab_model" value="0"/>
+  <PARAM id="cab_mic_pos" value="24.0"/>
+  <PARAM id="cab_low_cut" value="70.0"/>
+  <PARAM id="cab_high_cut" value="9600.0"/>
+  <PARAM id="cab_room" value="18.0"/>
+  <PARAM id="mod_power" value="0"/>
+  <PARAM id="mod_type" value="0"/>
+  <PARAM id="mod_rate" value="1.4"/>
+  <PARAM id="mod_depth" value="45.0"/>
+  <PARAM id="mod_mix" value="38.0"/>
+  <PARAM id="delay_power" value="0"/>
+  <PARAM id="delay_type" value="0"/>
+  <PARAM id="delay_time" value="360.0"/>
+  <PARAM id="delay_sync" value="0"/>
+  <PARAM id="delay_feedback" value="36.0"/>
+  <PARAM id="delay_mix" value="26.0"/>
+  <PARAM id="reverb_power" value="1"/>
+  <PARAM id="reverb_type" value="0"/>
+  <PARAM id="reverb_decay" value="42.0"/>
+  <PARAM id="reverb_tone" value="58.0"/>
+  <PARAM id="reverb_mix" value="10.0"/>
+  <PARAM id="output_level" value="-0.5"/>
+  <PARAM id="limiter_power" value="1"/>
+</OpenRigState>
+
+================================================================================
+HOW THE USER INSTALLS THE GENERATED PRESET
+================================================================================
+1. Copy the XML code block generated by Gemini.
+2. Save it as `<PresetName>.openrig` inside your User Presets folder:
+   - macOS:             ~/Documents/OpenRig Presets/<PresetName>.openrig
+   - Microsoft Windows: %USERPROFILE%\Documents\OpenRig Presets\<PresetName>.openrig
+3. Open OpenRig Guitar Studio (or switch categories / reopen the preset menu)
+   and select `[User] <PresetName>` from the preset dropdown or `<` / `>` arrows.

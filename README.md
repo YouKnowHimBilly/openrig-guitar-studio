@@ -51,6 +51,19 @@ Includes **40 searchable factory presets** across 9 categories plus **`[User]` p
 
 ---
 
+## AI Tone & Preset Generator (Gemini)
+
+Want to describe any tone in plain English and generate a ready-to-load `.openrig` preset?
+
+1. Download [`docs/OpenRig-AI-Preset-Prompt.txt`](docs/OpenRig-AI-Preset-Prompt.txt) and upload it to **Gemini** (or any AI assistant).
+2. Describe the guitar tone, artist, song, or vibe you want (e.g., *"Give me a David Gilmour Comfortably Numb solo tone"* or *"Warm Stevie Ray Vaughan Texas blues crunch"*).
+3. Copy the `.openrig` XML code block Gemini generates and save it as `<PresetName>.openrig` inside:
+   - **Microsoft Windows:** `%USERPROFILE%\Documents\OpenRig Presets\`
+   - **macOS:** `~/Documents/OpenRig Presets/`
+4. Select **`[User] <PresetName>`** directly from OpenRig Guitar Studio's preset dropdown or `<` / `>` arrows!
+
+---
+
 ## Building from Source
 
 ### Microsoft Windows (Universal `x64` + `x86` via MSVC)
