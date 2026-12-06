@@ -47,8 +47,11 @@ public:
                           juce::Slider& slider) override
     {
         const auto bounds = juce::Rectangle<float>(static_cast<float>(x), static_cast<float>(y),
-                                                   static_cast<float>(width), static_cast<float>(height)).reduced(4.0f);
+                                                   static_cast<float>(width), static_cast<float>(height)).reduced(2.0f);
         const float radius = std::min(bounds.getWidth(), bounds.getHeight()) * 0.5f;
+        if (radius <= 6.0f)
+            return;
+
         const auto centre = bounds.getCentre();
         const float angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
 
@@ -56,39 +59,110 @@ public:
         const bool enabled = slider.isEnabled();
         const auto activeAccent = enabled ? accent : palette::textMuted;
 
-        // Track background arc
-        const float arcRadius = radius - 2.5f;
-        juce::Path bgArc;
-        bgArc.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
-        g.setColour(juce::Colour(0xff272e3b));
-        g.strokePath(bgArc, juce::PathStrokeType(3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        const float tickOuterR  = radius - 1.0f;
+        const float tickInnerR  = radius * 0.77f;
+        const float knurlOuterR = radius * 0.73f;
+        const float knurlInnerR = knurlOuterR - std::max(1.3f, radius * 0.042f);
+        const float faceR       = radius * 0.61f;
+        const float glowRingR   = faceR * 0.77f;
 
-        // Active value arc
-        if (sliderPos > 0.001f)
+        // 1. Outer radial tick ring (dark tinted unlit ticks + lit sweep up to sliderPos)
+        const int numTicks = (radius >= 40.0f) ? 41 : ((radius >= 27.0f) ? 33 : 27);
+        const float tickW = std::clamp(radius * 0.046f, 1.3f, 2.4f);
+        const auto unlitTickCol = juce::Colour(0xff14181f).interpolatedWith(activeAccent, 0.22f);
+
+        for (int i = 0; i < numTicks; ++i)
         {
-            juce::Path valArc;
-            valArc.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, rotaryStartAngle, angle, true);
-            g.setColour(activeAccent);
-            g.strokePath(valArc, juce::PathStrokeType(3.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            const float t = static_cast<float>(i) / static_cast<float>(numTicks - 1);
+            const float a = rotaryStartAngle + t * (rotaryEndAngle - rotaryStartAngle);
+            const float sinA = std::sin(a);
+            const float cosA = std::cos(a);
+
+            const bool isLit = (t <= sliderPos + 0.002f) && (sliderPos > 0.001f);
+            g.setColour(isLit ? activeAccent.withAlpha(0.72f) : unlitTickCol);
+
+            juce::Path tick;
+            tick.addLineSegment({ centre.x + sinA * tickInnerR, centre.y - cosA * tickInnerR,
+                                  centre.x + sinA * tickOuterR, centre.y - cosA * tickOuterR }, tickW);
+            g.strokePath(tick, juce::PathStrokeType(tickW, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         }
 
-        // Machined knob cap
-        const float capR = radius * 0.72f;
-        const juce::ColourGradient capGrad(
-            juce::Colour(0xff343c4b), centre.x, centre.y - capR,
-            juce::Colour(0xff191d25), centre.x, centre.y + capR, false);
-        g.setGradientFill(capGrad);
-        g.fillEllipse(centre.x - capR, centre.y - capR, capR * 2.0f, capR * 2.0f);
+        // Subtle outer drop shadow under the knurled skirt
+        g.setColour(juce::Colours::black.withAlpha(0.55f));
+        g.fillEllipse(centre.x - knurlOuterR, centre.y - knurlOuterR + 1.5f, knurlOuterR * 2.0f, knurlOuterR * 2.0f);
 
-        g.setColour(juce::Colour(0xff454f62).withAlpha(0.75f));
-        g.drawEllipse(centre.x - capR, centre.y - capR, capR * 2.0f, capR * 2.0f, 1.0f);
+        // 2. Knurled / scalloped metallic skirt (rotates physically with angle)
+        constexpr int numFlutes = 24;
+        constexpr float twoPi = 6.28318530718f;
+        juce::Path knurl;
+        for (int i = 0; i < numFlutes; ++i)
+        {
+            const float a0 = angle + (static_cast<float>(i) / static_cast<float>(numFlutes)) * twoPi;
+            const float aMid = a0 + (0.5f / static_cast<float>(numFlutes)) * twoPi;
+            const float a1 = a0 + (1.0f / static_cast<float>(numFlutes)) * twoPi;
 
-        // Pointer notch
-        juce::Path pointer;
-        const float ptrLen = capR * 0.68f;
-        pointer.addRoundedRectangle(-1.4f, -capR + 3.0f, 2.8f, ptrLen, 1.2f);
-        g.setColour(enabled ? palette::textPrimary : palette::textMuted);
-        g.fillPath(pointer, juce::AffineTransform::rotation(angle).translated(centre.x, centre.y));
+            const float p0x = centre.x + std::sin(a0) * knurlOuterR;
+            const float p0y = centre.y - std::cos(a0) * knurlOuterR;
+            const float pmx = centre.x + std::sin(aMid) * knurlInnerR;
+            const float pmy = centre.y - std::cos(aMid) * knurlInnerR;
+            const float p1x = centre.x + std::sin(a1) * knurlOuterR;
+            const float p1y = centre.y - std::cos(a1) * knurlOuterR;
+
+            if (i == 0)
+                knurl.startNewSubPath(p0x, p0y);
+            knurl.quadraticTo(pmx, pmy, p1x, p1y);
+        }
+        knurl.closeSubPath();
+
+        const juce::ColourGradient skirtGrad(
+            juce::Colour(0xff424a59), centre.x, centre.y - knurlOuterR,
+            juce::Colour(0xff161a22), centre.x, centre.y + knurlOuterR, false);
+        g.setGradientFill(skirtGrad);
+        g.fillPath(knurl);
+
+        g.setColour(juce::Colour(0xff5b6578).withAlpha(0.45f));
+        g.strokePath(knurl, juce::PathStrokeType(0.9f));
+
+        // Inner machined bezel ring
+        g.setColour(juce::Colour(0xff2c3340));
+        g.drawEllipse(centre.x - faceR - 1.0f, centre.y - faceR - 1.0f, (faceR + 1.0f) * 2.0f, (faceR + 1.0f) * 2.0f, 1.1f);
+
+        // 3. Dark matte knob face
+        const juce::ColourGradient faceGrad(
+            juce::Colour(0xff171b22), centre.x, centre.y - faceR,
+            juce::Colour(0xff0b0d12), centre.x, centre.y + faceR, false);
+        g.setGradientFill(faceGrad);
+        g.fillEllipse(centre.x - faceR, centre.y - faceR, faceR * 2.0f, faceR * 2.0f);
+
+        // 4. Full 360-degree glowing accent ring inside the knob face
+        const float ringStroke = std::clamp(radius * 0.056f, 1.7f, 3.0f);
+        g.setColour(activeAccent.withAlpha(0.22f));
+        g.drawEllipse(centre.x - glowRingR, centre.y - glowRingR, glowRingR * 2.0f, glowRingR * 2.0f, ringStroke * 2.2f);
+        g.setColour(activeAccent);
+        g.drawEllipse(centre.x - glowRingR, centre.y - glowRingR, glowRingR * 2.0f, glowRingR * 2.0f, ringStroke);
+
+        // 5. Aligned radial pointer: from inner glowing ring to face edge + bright outer tick
+        const float ptrSin = std::sin(angle);
+        const float ptrCos = std::cos(angle);
+        const float ptrW   = std::max(ringStroke * 1.05f, tickW * 1.15f);
+
+        // Inner pointer bar (glowing ring -> knob face edge)
+        g.setColour(activeAccent);
+        g.drawLine(centre.x + ptrSin * glowRingR, centre.y - ptrCos * glowRingR,
+                   centre.x + ptrSin * (faceR + 0.5f), centre.y - ptrCos * (faceR + 0.5f), ptrW);
+
+        // Outer pointer tick (glowing accent across the outer tick ring)
+        g.setColour(activeAccent.withAlpha(0.32f));
+        juce::Path outerPtrHalo;
+        outerPtrHalo.addLineSegment({ centre.x + ptrSin * (tickInnerR - 0.5f), centre.y - ptrCos * (tickInnerR - 0.5f),
+                                      centre.x + ptrSin * (tickOuterR + 0.5f), centre.y - ptrCos * (tickOuterR + 0.5f) }, ptrW * 1.9f);
+        g.strokePath(outerPtrHalo, juce::PathStrokeType(ptrW * 1.9f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+        g.setColour(activeAccent.brighter(0.15f));
+        juce::Path outerPtr;
+        outerPtr.addLineSegment({ centre.x + ptrSin * (tickInnerR - 0.5f), centre.y - ptrCos * (tickInnerR - 0.5f),
+                                  centre.x + ptrSin * (tickOuterR + 0.5f), centre.y - ptrCos * (tickOuterR + 0.5f) }, ptrW);
+        g.strokePath(outerPtr, juce::PathStrokeType(ptrW, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 
     void drawComboBox(juce::Graphics& g, int width, int height, bool,
