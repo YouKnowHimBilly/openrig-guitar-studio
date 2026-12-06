@@ -59,24 +59,9 @@ public:
         const bool enabled = slider.isEnabled();
         const auto activeAccent = enabled ? accent : palette::textMuted;
 
-        // Compute illumination intensity (0.0 = barely illuminated, 1.0 = full bright glow):
-        // - For bipolar dB knobs spanning 0.0 dB (e.g. -24..+12 dB, -12..+18 dB):
-        //   at <= 0.0 dB intensity is 0.0 (barely illuminated), ramping smoothly to 1.0 at max +dB.
-        // - For unipolar knobs (0..10, 0..100%, Hz, ms, Gate):
-        //   ramps smoothly with sliderPos (0.0 -> 1.0).
-        float intensity = sliderPos;
-        const double minVal = slider.getMinimum();
-        const double maxVal = slider.getMaximum();
-        if (minVal < 0.0 && maxVal > 0.0)
-        {
-            const double val = slider.getValue();
-            intensity = (val <= 0.0)
-                ? 0.0f
-                : static_cast<float>(std::clamp(val / maxVal, 0.0, 1.0));
-        }
-        if (!enabled)
-            intensity = 0.0f;
-
+        // Uniform illumination curve across every knob:
+        // lowest tick (sliderPos = 0.0) is barely illuminated; highest tick (sliderPos = 1.0) is full bright.
+        const float intensity    = enabled ? std::clamp(sliderPos, 0.0f, 1.0f) : 0.0f;
         const float ringAlpha    = 0.22f + 0.78f * intensity;
         const float haloAlpha    = 0.04f + 0.34f * intensity;
         const float litTickAlpha = 0.24f + 0.76f * intensity;
@@ -92,10 +77,10 @@ public:
         const float faceR       = radius * 0.595f;
         const float glowRingR   = faceR * 0.78f;
 
-        // 1. Crisp, well-spaced outer radial tick ring (exact vector pill shapes, zero double-stroke bloat)
+        // 1. Crisp, well-spaced outer radial tick ring (exact vector pill shapes, uniform across all knobs)
         const int numTicks = (radius >= 42.0f) ? 31 : ((radius >= 28.0f) ? 25 : 21);
         const float tickW  = std::clamp(radius * 0.040f, 1.25f, 2.0f);
-        const auto unlitTickCol = juce::Colour(0xff141820).interpolatedWith(activeAccent, 0.12f + 0.12f * intensity);
+        const auto unlitTickCol = juce::Colour(0xff141820).interpolatedWith(activeAccent, 0.16f);
 
         juce::Path baseTick;
         baseTick.addRoundedRectangle(-tickW * 0.5f, -tickOuterR, tickW, tickLen, tickW * 0.5f);
