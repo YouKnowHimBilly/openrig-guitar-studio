@@ -25,7 +25,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
     // Amp model map:
     // 0: Blackface Clean   1: Showstage Clean  2: Tweed Deluxe    3: British Chime  4: Boutique ODS
     // 5: Plexi Super Lead  6: Hot-Rod 80s Lead 7: Modern High-Gain 8: Tight Metal 100 9: Studio Console DI
-    // 10: Prophesy EL34   11: EV-5149
+    // 10: Prophesy EL34   11: EV-5149         12: Dumbbell
 
     static const std::vector<FactoryPreset> presets = {
         // --- CLEAN ---
@@ -177,6 +177,21 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
         },
 
         // --- BLUES ---
+        {
+            "Not John", "Blues", "john mayer belief continuum dumble dumbbell steel string singer klon unicorn strat blues evm12l",
+            {
+                { inputTrim, 0.5f }, { gatePower, 1.0f }, { gateThreshold, -60.0f },
+                { compPower, 0.0f }, { compMode, 2.0f }, { compSustain, 22.0f }, { compLevel, 1.5f },
+                { drivePower, 1.0f }, { driveType, 4.0f }, { driveGain, 46.0f }, { driveTone, 56.0f }, { driveLevel, 3.0f },
+                { ampPower, 1.0f }, { ampModel, 12.0f }, { ampGain, 4.6f }, { ampBass, 5.4f },
+                { ampMid, 6.8f }, { ampTreble, 6.2f }, { ampPresence, 5.8f }, { ampMaster, 7.2f }, { ampBright, 1.0f },
+                { cabPower, 1.0f }, { cabModel, 1.0f }, { cabMicPos, 24.0f }, { cabLowCut, 68.0f }, { cabHighCut, 7600.0f }, { cabRoom, 14.0f },
+                { modPower, 0.0f },
+                { delayPower, 1.0f }, { delayType, 1.0f }, { delayTime, 215.0f }, { delayFeedback, 16.0f }, { delayMix, 11.0f },
+                { reverbPower, 1.0f }, { reverbType, 0.0f }, { reverbDecay, 30.0f }, { reverbTone, 54.0f }, { reverbMix, 7.0f },
+                { outputLevel, -0.5f }, { limiterPower, 1.0f }
+            }
+        },
         {
             "Unicorn Gold Overdrive", "Blues", "unicorn klon centaur transparent overdrive boost gold blues",
             {
@@ -353,6 +368,19 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
 
         // --- HIGH GAIN ---
         {
+            "Its True They Sad", "High Gain", "metallica black album sad but true hetfield downpick modern high gain v30 heavy",
+            {
+                { inputTrim, 0.0f }, { gatePower, 1.0f }, { gateThreshold, -60.5f },
+                { compPower, 0.0f }, { compMode, 1.0f }, { compSustain, 40.0f }, { compLevel, 0.0f },
+                { drivePower, 1.0f }, { driveType, 0.0f }, { driveGain, 12.0f }, { driveTone, 56.0f }, { driveLevel, 3.5f },
+                { ampPower, 1.0f }, { ampModel, 7.0f }, { ampGain, 7.8f }, { ampBass, 7.95f },
+                { ampMid, 4.2f }, { ampTreble, 6.2f }, { ampPresence, 3.0f }, { ampMaster, 7.2f }, { ampBright, 0.0f },
+                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 28.0f }, { cabLowCut, 60.0f }, { cabHighCut, 8400.0f }, { cabRoom, 10.0f },
+                { modPower, 0.0f }, { delayPower, 0.0f }, { reverbPower, 0.0f }, { reverbType, 1.0f }, { reverbDecay, 38.0f }, { reverbTone, 55.0f }, { reverbMix, 0.0f },
+                { outputLevel, -0.5f }, { limiterPower, 1.0f }
+            }
+        },
+        {
             "Rust in Thrash (EL34)", "High Gain", "dave mustaine megadeth rust in peace prophesy rocktron el34 marshall 4x12 thrash metal",
             {
                 { inputTrim, 1.5f }, { gatePower, 1.0f }, { gateThreshold, -42.0f },
@@ -447,21 +475,6 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { delayPower, 1.0f }, { delayType, 0.0f }, { delayTime, 310.0f }, { delayFeedback, 26.0f }, { delayMix, 18.0f },
                 { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 48.0f }, { reverbTone, 56.0f }, { reverbMix, 10.0f },
                 { outputLevel, -1.2f }, { limiterPower, 1.0f }
-            }
-        },
-        {
-            "Unicorn + 1776 Studio Lead", "Lead", "unicorn klon 1776 1176 fet boutique ods singing studio lead",
-            {
-                { inputTrim, 0.5f }, { gatePower, 1.0f }, { gateThreshold, -52.0f },
-                { compPower, 1.0f }, { compMode, 4.0f }, { compSustain, 52.0f }, { compLevel, 2.0f },
-                { drivePower, 1.0f }, { driveType, 4.0f }, { driveGain, 56.0f }, { driveTone, 60.0f }, { driveLevel, 2.5f },
-                { ampPower, 1.0f }, { ampModel, 4.0f }, { ampGain, 6.8f }, { ampBass, 5.0f },
-                { ampMid, 7.2f }, { ampTreble, 5.8f }, { ampPresence, 5.6f }, { ampMaster, 7.0f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 1.0f }, { cabMicPos, 26.0f }, { cabLowCut, 80.0f }, { cabHighCut, 7600.0f }, { cabRoom, 18.0f },
-                { modPower, 0.0f },
-                { delayPower, 1.0f }, { delayType, 0.0f }, { delayTime, 390.0f }, { delayFeedback, 38.0f }, { delayMix, 24.0f },
-                { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 52.0f }, { reverbTone, 56.0f }, { reverbMix, 12.0f },
-                { outputLevel, -1.0f }, { limiterPower, 1.0f }
             }
         },
         {

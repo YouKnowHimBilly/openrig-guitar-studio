@@ -101,7 +101,7 @@ void testAllAmpsAndCabs()
     const int numAmps = openrig::params::ampModels().size();
     const int numCabs = openrig::params::cabModels().size();
     std::cout << "[TEST] All " << numAmps << " amp models and all " << numCabs << " cab models..." << std::endl;
-    expect(numAmps == 12, "Expected exactly 12 amp models");
+    expect(numAmps == 13, "Expected exactly 13 amp models");
     expect(numCabs == 8, "Expected exactly 8 cab models");
     const double sr = 48000.0;
     openrig::dsp::TubeAmp amp;
@@ -347,6 +347,38 @@ void testEv5149AndMicroPitch()
     }
     expect(bufferRms(stereo) > 0.02f, "Micro produced near-silent output");
     expect(std::sqrt(diffEnergy / (4.0 * 512.0)) > 0.01, "Micro did not create wide stereo L/R detune spread");
+
+    // Dumbbell (model 12): verify responsive clean/edge-of-breakup output & Not John / Its True They Sad presets
+    openrig::dsp::TubeAmp dumbbell;
+    dumbbell.prepare(sr, 512);
+    openrig::dsp::TubeAmp::Settings ds;
+    ds.enabled = true;
+    ds.model = 12; // Dumbbell
+    ds.gain = 4.6f;
+    ds.mid = 6.8f;
+    ds.master = 7.2f;
+    ds.bright = true;
+    std::vector<float> dbuf(512);
+    for (int i = 0; i < 512; ++i)
+        dbuf[static_cast<size_t>(i)] = 0.25f * static_cast<float>(std::sin(2.0 * openrig::dsp::kPi * 220.0 * i / sr));
+    dumbbell.processMono(dbuf.data(), 512, ds);
+    double dEnergy = 0.0;
+    for (float v : dbuf)
+    {
+        expect(std::isfinite(v), "Dumbbell produced non-finite sample");
+        dEnergy += static_cast<double>(v) * static_cast<double>(v);
+    }
+    expect(std::sqrt(dEnergy / 512.0) > 0.05, "Dumbbell produced near-silent output");
+
+    const auto& presets = openrig::getFactoryPresets();
+    bool hasNotJohn = false, hasItsTrue = false, hasRemoved = false;
+    for (const auto& pr : presets)
+    {
+        if (pr.name == "Not John") hasNotJohn = true;
+        if (pr.name == "Its True They Sad" && pr.category == "High Gain") hasItsTrue = true;
+        if (pr.name == "Unicorn + 1776 Studio Lead") hasRemoved = true;
+    }
+    expect(hasNotJohn && hasItsTrue && !hasRemoved, "Factory preset list mismatch for Not John / Its True They Sad / removed preset");
 }
 
 void testNeuralAmpModeler()

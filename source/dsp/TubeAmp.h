@@ -83,7 +83,7 @@ struct TriodeStage {
     }
 };
 
-// 12 studio-voiced clean-room guitar amplifiers running at 4x oversampling:
+// 13 studio-voiced clean-room guitar amplifiers running at 4x oversampling:
 //  0: Blackface Clean    ('65 Deluxe-style shimmering scooped American clean/breakup)
 //  1: Showstage Clean    ('64 Twin/Showman ultra-high-headroom pedal platform)
 //  2: Tweed Deluxe       ('55 woody mid-forward crunch, lush tube rectifier sag)
@@ -96,11 +96,13 @@ struct TriodeStage {
 //  9: Studio Console DI  (clean warm transformer console preamp)
 // 10: Prophesy EL34      (rack-preamp thrash articulation -> cranked EL34 100/100)
 // 11: EV-5149            (EVH 5150-style 4-stage preamp w/ 39k cold clipper + 6L6 Resonance/Presence)
+// 12: Dumbbell           (Dumble Steel String Singer / ODS clean-push: ultra-fast transient response,
+//                         zero-sag 100W 6L6 headroom, piano-like lows, & vocal midrange bloom)
 class TubeAmp {
 public:
     struct Settings {
         bool enabled = true;
-        int model = 0;         // 0..11
+        int model = 0;         // 0..12
         float gain = 4.2f;     // 0..10
         float bass = 5.0f;     // 0..10
         float mid = 5.0f;      // 0..10
@@ -298,7 +300,7 @@ public:
                 sagAmount = 0.07f; outputComp = 0.80f;
                 break;
 
-            default: // 11: EV-5149 (Explosive Variac'd Brown Sound -> full 5150 lead roar!)
+            case 11: // EV-5149 (Explosive Variac'd Brown Sound -> full 5150 lead roar!)
                 numStages = 4;
                 d1 = 2.85f + gCurve * 8.6f;
                 d2 = 2.25f + gCurve * 5.8f;
@@ -309,6 +311,17 @@ public:
                 stage3ColdClipper = true;
                 powerDrive = 1.55f + mNorm * 2.95f;
                 sagAmount = 0.22f; outputComp = 0.82f;
+                break;
+
+            default: // 12: Dumbbell (Dumble SSS / ODS clean-push: ultra-fast response, near-zero sag, glassy 6L6 headroom)
+                numStages = 2;
+                d1 = 1.45f + gCurve * 3.9f;
+                d2 = 1.30f + gCurve * 2.7f;
+                b1 = 0.06f; b2 = -0.05f;
+                gridShift = 0.07f; // minimal grid bias shift -> instantaneous pick-attack speed!
+                powerDrive = 0.92f + mNorm * 1.45f;
+                sagAmount = 0.04f; // "really fast... unwavering and they don't sag"
+                outputComp = 0.96f;
                 break;
         }
 
@@ -482,12 +495,19 @@ private:
                 resF = 92.0; resDb = 2.4; outLpF = 6800.0;
                 break;
 
-            default: // 11: EV-5149 (open Brown Sound upper-mid chime, 920 Hz woody bark, 92 Hz cab thump, smooth 7.2 kHz transformer)
+            case 11: // EV-5149 (open Brown Sound upper-mid chime, 920 Hz woody bark, 92 Hz cab thump, smooth 7.2 kHz transformer)
                 inHpF = 115.0; inLpF = 8200.0;
                 s1Hp = 110.0; s1Lp = 6600.0; s2Hp = 185.0; s2Lp = 5800.0;
                 s3Hp = 165.0; s3Lp = 5400.0; s4Hp = 125.0; s4Lp = 5600.0;
                 bassF = 102.0; midF = 920.0; midBase = 2.8; trebF = 2500.0; presF = 3850.0;
                 resF = 92.0; resDb = 2.6; outLpF = 7200.0;
+                break;
+
+            default: // 12: Dumbbell (Dumble Steel String Singer / ODS: deep piano lows, 790 Hz vocal mid bloom, silky 9.2 kHz top)
+                inHpF = 48.0; inLpF = 11500.0;
+                s1Hp = 45.0; s1Lp = 9200.0; s2Hp = 75.0; s2Lp = 8400.0;
+                bassF = 92.0; midF = 790.0; midBase = 2.4; trebF = 2750.0; presF = 4300.0;
+                resF = 88.0; resDb = 2.8; outLpF = 9400.0;
                 break;
         }
 

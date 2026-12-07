@@ -52,10 +52,11 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    // Verify Amp Model (12, includes Prophesy EL34 & EV-5149), Comp Mode (includes 1776), Drive Type (includes Unicorn & Octave Fuzz), Mod Type (includes Optical Vibe & Micro)
+    // Verify Amp Model (13, includes Prophesy EL34, EV-5149 & Dumbbell), Comp Mode (includes 1776), Drive Type (includes Unicorn & Octave Fuzz), Mod Type (includes Optical Vibe & Micro)
     int ampSteps = 0;
     bool hasProphesy = false;
     bool hasEv5149 = false;
+    bool hasDumbbell = false;
     bool has1776 = false;
     bool hasUnicorn = false;
     bool hasOctaveFuzz = false;
@@ -74,6 +75,7 @@ int main(int argc, char** argv)
                 const auto txt = p->getText(norm, 64);
                 if (txt == "Prophesy EL34") hasProphesy = true;
                 if (txt == "EV-5149") hasEv5149 = true;
+                if (txt == "Dumbbell") hasDumbbell = true;
                 std::cout << txt << (i + 1 < ampSteps ? ", " : "\n");
             }
         }
@@ -116,9 +118,9 @@ int main(int argc, char** argv)
             }
         }
     }
-    if (ampSteps != 12 || !hasProphesy || !hasEv5149 || !has1776 || !hasUnicorn || !hasOctaveFuzz || !hasOpticalVibe || !hasMicro)
+    if (ampSteps != 13 || !hasProphesy || !hasEv5149 || !hasDumbbell || !has1776 || !hasUnicorn || !hasOctaveFuzz || !hasOpticalVibe || !hasMicro)
     {
-        std::cerr << "FAILED: Expected 12 Amp Models (incl. Prophesy EL34 & EV-5149), 1776, Unicorn, Octave Fuzz, Optical Vibe, and Micro" << std::endl;
+        std::cerr << "FAILED: Expected 13 Amp Models (incl. Prophesy EL34, EV-5149 & Dumbbell), 1776, Unicorn, Octave Fuzz, Optical Vibe, and Micro" << std::endl;
         return 1;
     }
 

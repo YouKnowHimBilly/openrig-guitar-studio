@@ -1,7 +1,7 @@
 ================================================================================
 OPENRIG GUITAR STUDIO — AI PRESET GENERATOR SPECIFICATION (FOR GEMINI / LLMs)
 ================================================================================
-Plugin: OpenRig Guitar Studio (v1.6.2+)
+Plugin: OpenRig Guitar Studio (v1.7.0+)
 Author: Brian DiMaria & Gemini 4 Neon
 GitHub: https://github.com/YouKnowHimBilly/openrig-guitar-studio
 
@@ -26,7 +26,7 @@ OUTPUT RULES:
    inside the `value` attribute.
 4. Boolean switches use `0` (Off) or `1` (On).
 5. Choice/dropdown parameters use their 0-based integer index (`0`, `1`, `2`, ...).
-6. Keep levels & voicing musical (calibrated for OpenRig v1.6.2+ DSP):
+6. Keep levels & voicing musical (calibrated for OpenRig v1.7.0+ DSP):
    - Amps use circuit-modeled 12AX7 stages with inter-stage Miller capacitance
      filtering, dynamic grid-conduction sag, and speaker-impedance thump:
      * `amp_gain` around `2.4–4.0` for clean, `4.8–6.6` for crunch/rock/Brown
@@ -92,7 +92,7 @@ drive_level      : float  -12.0 to 12.0  (dB)    Default: 0.0
 
 --- 4. AMPLIFIER (4x OVERSAMPLED) ---
 amp_power        : bool   0 or 1                 Default: 1
-amp_model        : int    0 to 11                Default: 0
+amp_model        : int    0 to 12                Default: 0
                    0  = Blackface Clean   ('65 Deluxe-style scooped American clean/breakup)
                    1  = Showstage Clean   ('64 Twin/Showman ultra-high-headroom clean)
                    2  = Tweed Deluxe      ('55 woody mid-forward crunch, lush rectifier sag)
@@ -106,6 +106,10 @@ amp_model        : int    0 to 11                Default: 0
                    10 = Prophesy EL34     (rack-preamp thrash clarity -> cranked EL34 100/100)
                    11 = EV-5149           (EVH 5150 / Variac'd Brown Sound: 4-stage w/ 39k
                                            cold clipper, woody 920 Hz growl, & 6L6 bloom)
+                   12 = Dumbbell          (Dumble Steel String Singer / ODS clean-push:
+                                           ultra-fast transient response, near-zero sag,
+                                           piano-like lows & vocal 790 Hz midrange bloom;
+                                           pairs effortlessly with Unicorn [drive_type=4])
 amp_gain         : float  0.0 to 10.0            Default: 4.2
 amp_bass         : float  0.0 to 10.0            Default: 5.2
 amp_mid          : float  0.0 to 10.0            Default: 5.0

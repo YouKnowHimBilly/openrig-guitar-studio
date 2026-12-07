@@ -104,7 +104,8 @@ inline juce::StringArray ampModels()
         "Tight Metal 100",
         "Studio Console DI",
         "Prophesy EL34",
-        "EV-5149"
+        "EV-5149",
+        "Dumbbell"
     };
 }
 

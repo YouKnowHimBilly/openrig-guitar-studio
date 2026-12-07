@@ -36,8 +36,8 @@ Download `OpenRig-Guitar-Studio-vX.Y.Z-macOS-Universal.zip`:
 1. **Input & Gate**: Input Trim (-24 to +24 dB), smooth hysteresis Noise Gate, and live lock-free YIN Chromatic Tuner.
 2. **Pre-FX 1 — Comp / Boost / Wah**: Optical Comp, Studio FET, Clean Boost, Auto-Wah Filter, and **1776** (1176-style ultra-fast FET limiting amp).
 3. **Pre-FX 2 — Drive / Fuzz**: Green OD, Blues Drive, Rodent Dist, Vintage Fuzz, **Unicorn** (Klon Centaur-style dual-path transparent germanium overdrive), and **Octave Fuzz** (Octavia full-wave octave-up + touch-sensitive Fuzz Face).
-4. **Amplifier (12 Built-in 4x-Oversampled Voicings + Neural Amp Modeler `.nam` Loader)**:
-   - Built-in amps: *Blackface Clean*, *Showstage Clean*, *Tweed Deluxe*, *British Chime*, *Boutique ODS*, *Plexi Super Lead*, *Hot-Rod 80s Lead*, *Modern High-Gain*, *Tight Metal 100*, *Studio Console DI*, *Prophesy EL34*, and **EV-5149** (EVH 5150-style 4-stage preamp with authentic 39kΩ cold clipper & 6L6 Resonance/Presence).
+4. **Amplifier (13 Built-in 4x-Oversampled Voicings + Neural Amp Modeler `.nam` Loader)**:
+   - Built-in amps: *Blackface Clean*, *Showstage Clean*, *Tweed Deluxe*, *British Chime*, *Boutique ODS*, *Plexi Super Lead*, *Hot-Rod 80s Lead*, *Modern High-Gain*, *Tight Metal 100*, *Studio Console DI*, *Prophesy EL34*, *EV-5149*, and **Dumbbell** (Dumble Steel String Singer / ODS clean-push with ultra-fast zero-sag transient response, piano-like lows, and vocal midrange bloom).
    - Circuit-inspired 12AX7 triode modeling with dynamic grid-conduction bias shift, inter-stage Miller capacitance filtering, and speaker-impedance resonance for organic, fizz-free tube saturation.
    - **Load NAM**: Load any `.nam` neural capture (WaveNet, A2 fast-path, LSTM, ConvNet, Linear) with automatic sample-rate resampling, -18 dB loudness normalization, and interactive Gain/Bright/EQ/Master tone shaping.
 5. **Cabinet & Mic Simulator (8 Built-in IRs + Custom IR Loader)**:
@@ -48,7 +48,7 @@ Download `OpenRig-Guitar-Studio-vX.Y.Z-macOS-Universal.zip`:
 8. **Post-FX 3 — Reverb**: Studio pre-delayed Spring Tank, Studio Plate, and Ambient Hall with clean low-cut and smooth console-send mix taper.
 9. **Output**: Master Output level, -0.3 dBFS Brickwall Limiter, and stereo LED meters.
 
-Includes **41 searchable factory presets** (including **`My Pal Ed`**, **`Rust in Thrash (EL34)`**, and **`Gypsy Haze (Plexi Vibe)`**) across 9 categories plus **`[User]` presets** saved automatically to your `Documents\OpenRig Presets` folder on Microsoft Windows or `~/Documents/OpenRig Presets` on macOS (selectable via the preset dropdown, `<`/`>` arrows, `"User"` category filter, and keyword search), and a live interactive signal-chain bar (double-click any group to toggle).
+Includes **42 searchable factory presets** (including **`Not John`**, **`Its True They Sad`**, **`My Pal Ed`**, **`Rust in Thrash (EL34)`**, and **`Gypsy Haze (Plexi Vibe)`**) across 9 categories plus **`[User]` presets** saved automatically to your `Documents\OpenRig Presets` folder on Microsoft Windows or `~/Documents/OpenRig Presets` on macOS (selectable via the preset dropdown, `<`/`>` arrows, `"User"` category filter, and keyword search), and a live interactive signal-chain bar (double-click any group to toggle).
 
 ---
 
