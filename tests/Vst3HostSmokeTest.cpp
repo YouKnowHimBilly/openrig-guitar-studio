@@ -52,13 +52,15 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    // Verify Amp Model (11, includes Prophesy EL34), Comp Mode (includes 1776), Drive Type (includes Unicorn & Octave Fuzz), Mod Type (includes Optical Vibe)
+    // Verify Amp Model (12, includes Prophesy EL34 & EV-5149), Comp Mode (includes 1776), Drive Type (includes Unicorn & Octave Fuzz), Mod Type (includes Optical Vibe & Micro)
     int ampSteps = 0;
     bool hasProphesy = false;
+    bool hasEv5149 = false;
     bool has1776 = false;
     bool hasUnicorn = false;
     bool hasOctaveFuzz = false;
     bool hasOpticalVibe = false;
+    bool hasMicro = false;
     for (auto* p : instance->getParameters())
     {
         const auto pName = p->getName(64);
@@ -71,6 +73,7 @@ int main(int argc, char** argv)
                 const float norm = (ampSteps > 1) ? static_cast<float>(i) / static_cast<float>(ampSteps - 1) : 0.0f;
                 const auto txt = p->getText(norm, 64);
                 if (txt == "Prophesy EL34") hasProphesy = true;
+                if (txt == "EV-5149") hasEv5149 = true;
                 std::cout << txt << (i + 1 < ampSteps ? ", " : "\n");
             }
         }
@@ -108,13 +111,14 @@ int main(int argc, char** argv)
                 const float norm = (n > 1) ? static_cast<float>(i) / static_cast<float>(n - 1) : 0.0f;
                 const auto txt = p->getText(norm, 64);
                 if (txt == "Optical Vibe") hasOpticalVibe = true;
+                if (txt == "Micro") hasMicro = true;
                 std::cout << txt << (i + 1 < n ? ", " : "\n");
             }
         }
     }
-    if (ampSteps != 11 || !hasProphesy || !has1776 || !hasUnicorn || !hasOctaveFuzz || !hasOpticalVibe)
+    if (ampSteps != 12 || !hasProphesy || !hasEv5149 || !has1776 || !hasUnicorn || !hasOctaveFuzz || !hasOpticalVibe || !hasMicro)
     {
-        std::cerr << "FAILED: Expected 11 Amp Models (incl. Prophesy EL34), 1776, Unicorn, Octave Fuzz, and Optical Vibe" << std::endl;
+        std::cerr << "FAILED: Expected 12 Amp Models (incl. Prophesy EL34 & EV-5149), 1776, Unicorn, Octave Fuzz, Optical Vibe, and Micro" << std::endl;
         return 1;
     }
 

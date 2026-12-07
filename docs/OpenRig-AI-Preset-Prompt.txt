@@ -1,7 +1,7 @@
 ================================================================================
 OPENRIG GUITAR STUDIO — AI PRESET GENERATOR SPECIFICATION (FOR GEMINI / LLMs)
 ================================================================================
-Plugin: OpenRig Guitar Studio (v1.5.8+)
+Plugin: OpenRig Guitar Studio (v1.6.0+)
 Author: Brian DiMaria & Gemini 4 Neon
 GitHub: https://github.com/YouKnowHimBilly/openrig-guitar-studio
 
@@ -80,7 +80,7 @@ drive_level      : float  -12.0 to 12.0  (dB)    Default: 0.0
 
 --- 4. AMPLIFIER (4x OVERSAMPLED) ---
 amp_power        : bool   0 or 1                 Default: 1
-amp_model        : int    0 to 10                Default: 0
+amp_model        : int    0 to 11                Default: 0
                    0  = Blackface Clean   ('65 Deluxe-style scooped American clean/breakup)
                    1  = Showstage Clean   ('64 Twin/Showman ultra-high-headroom clean)
                    2  = Tweed Deluxe      ('55 woody mid-forward crunch, lush rectifier sag)
@@ -92,6 +92,7 @@ amp_model        : int    0 to 10                Default: 0
                    8  = Tight Metal 100   (modern surgical high-gain / djent precision)
                    9  = Studio Console DI (clean warm transformer direct console preamp)
                    10 = Prophesy EL34     (rack-preamp thrash clarity -> cranked EL34 100/100)
+                   11 = EV-5149           (EVH 5150-style 4-stage w/ 39k cold clipper + 6L6 Resonance)
 amp_gain         : float  0.0 to 10.0            Default: 4.2
 amp_bass         : float  0.0 to 10.0            Default: 5.2
 amp_mid          : float  0.0 to 10.0            Default: 5.0
@@ -119,12 +120,15 @@ cab_room         : float  0.0 to 100.0   (%)     Default: 14.0
 
 --- 6. POST-FX 1: MODULATION ---
 mod_power        : bool   0 or 1                 Default: 0
-mod_type         : int    0 to 4                 Default: 0
+mod_type         : int    0 to 5                 Default: 0
                    0 = Stereo Chorus
                    1 = Vintage Tremolo
                    2 = Analog Phaser
                    3 = Rotary Speaker (Leslie-style dual-speed horn/drum)
                    4 = Optical Vibe   (1969 Uni-Vibe 4-stage photocell swirl)
+                   5 = Micro          (Eventide H3000 MicroPitch stereo detuner:
+                                       Depth = ±2..22 cents [42% = ±9c EVH],
+                                       Rate = stereo micro-delay spread)
 mod_rate         : float  0.1 to 10.0    (Hz)    Default: 1.4
 mod_depth        : float  0.0 to 100.0   (%)     Default: 45.0
 mod_mix          : float  0.0 to 100.0   (%)     Default: 38.0

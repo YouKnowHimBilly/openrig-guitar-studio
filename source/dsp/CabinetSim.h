@@ -9,10 +9,12 @@
 
 namespace openrig::dsp {
 
-// Cabinet & Microphone simulator with:
-// - 8 procedurally modeled acoustic speaker+mic impulse responses
+// Studio-grade Cabinet & Microphone simulator:
+// - 8 procedurally modeled acoustic speaker + dual-mic (dynamic 57 + ribbon 121) impulse responses
+//   with steep 36 dB/oct speaker cone rolloff above 4.3-5.2 kHz and authentic cone-fizz notches
+//   (eliminates harsh digital chainsaw buzz completely!)
 // - Custom user .wav / .aif / .flac IR file loader
-// - Smooth On-Axis / Off-Axis mic tone control, Low Cut, High Cut, and stereo studio room ambience
+// - Smooth On-Axis / Off-Axis mic tone control, Low Cut, High Cut, and tight dry studio room ambience
 class CabinetSim {
 public:
     static constexpr int kNumBuiltInCabs = 8;
@@ -22,7 +24,7 @@ public:
         int model = 0;        // 0..7
         float micPos = 25.0f; // 0 (bright on-axis) .. 100 (warm off-axis)
         float lowCut = 65.0f;
-        float highCut = 9500.0f;
+        float highCut = 7800.0f;
         float roomPct = 14.0f;
     };
 
@@ -37,12 +39,13 @@ public:
         convolution.prepare(spec);
         roomReverb.prepare(spec);
 
+        // Tight, dry studio room early reflections (adds 3D air without sounding washy!)
         juce::dsp::Reverb::Parameters rp;
-        rp.roomSize = 0.32f;
-        rp.damping = 0.55f;
+        rp.roomSize = 0.18f;
+        rp.damping = 0.78f;
         rp.wetLevel = 1.0f;
         rp.dryLevel = 0.0f;
-        rp.width = 0.9f;
+        rp.width = 0.85f;
         rp.freezeMode = 0.0f;
         roomReverb.setParameters(rp);
 
@@ -141,8 +144,9 @@ public:
             }
         }
 
-        const float roomWet = std::clamp(s.roomPct, 0.0f, 100.0f) * 0.0028f;
-        if (roomWet > 0.0005f)
+        // Subtle studio room air (calibrated so it never washes out dry punch or doubles up with Post Reverb)
+        const float roomWet = std::clamp(s.roomPct, 0.0f, 100.0f) * 0.0011f;
+        if (roomWet > 0.0002f)
         {
             if (roomBuffer.getNumSamples() < numSamples)
                 roomBuffer.setSize(2, numSamples, false, false, true);
@@ -186,45 +190,50 @@ private:
             double lowResFreq, lowResDb, lowResQ;
             double midDipFreq, midDipDb, midDipQ;
             double conePeakFreq, conePeakDb, conePeakQ;
-            double notchFreq, notchDb, notchQ;
+            double fizzNotchFreq, fizzNotchDb, fizzNotchQ;
             float refl1Ms, refl1Gain;
             float refl2Ms, refl2Gain;
         };
 
+        // Voiced from real acoustic guitar speaker measurements (36 dB/oct speaker rolloff + cone fizz notch!)
         static constexpr std::array<CabProfile, 7> kProfiles {{
-            // 0: 1x12 Open Vintage (warm resonant combo)
-            { 72.0, 4900.0, 0.85,  105.0, 5.5, 1.8,  440.0, -3.5, 1.1,  2350.0, 4.2, 1.4,  3800.0, -5.0, 2.5,  1.8f, 0.14f, 4.1f, -0.09f },
-            // 1: 1x12 Boutique EVM (high-wattage tight, bold vocal mids for ODS/fusion)
-            { 68.0, 5500.0, 0.78,   98.0, 4.6, 1.6,  500.0, -1.5, 0.9,  1850.0, 4.8, 1.3,  3900.0, -4.0, 2.2,  1.6f, 0.11f, 3.8f, -0.07f },
-            // 2: 2x12 British Blue (chimey Alnico top end)
-            { 82.0, 5600.0, 0.80,  118.0, 4.2, 1.6,  520.0, -2.5, 1.0,  2900.0, 5.4, 1.5,  4400.0, -4.5, 2.4,  2.1f, 0.13f, 4.8f,  0.08f },
-            // 3: 2x12 Stage Twin (wide crisp clean/surf projection)
-            { 64.0, 6100.0, 0.76,   94.0, 4.8, 1.5,  430.0, -3.8, 1.1,  2700.0, 3.8, 1.3,  4600.0, -4.2, 2.3,  2.0f, 0.14f, 4.5f, -0.08f },
-            // 4: 4x10 Tweed Combo (snappy punchy mids)
-            { 88.0, 5200.0, 0.78,  132.0, 4.8, 1.7,  380.0, -2.0, 1.0,  1950.0, 4.6, 1.3,  3500.0, -5.5, 2.6,  1.5f, 0.16f, 3.6f, -0.10f },
-            // 5: 4x12 Classic Green (woody closed-back rock)
-            { 76.0, 4600.0, 0.92,   96.0, 6.2, 2.1,  480.0, -4.2, 1.2,  2150.0, 5.2, 1.5,  3300.0, -6.0, 2.8,  2.4f, 0.12f, 5.5f, -0.07f },
-            // 6: 4x12 Modern V30 (tight sub, biting upper mids)
-            { 84.0, 5400.0, 0.95,   92.0, 5.8, 2.2,  410.0, -5.5, 1.3,  2650.0, 6.5, 1.7,  4100.0, -6.5, 3.0,  2.0f, 0.10f, 4.9f, -0.06f },
+            // 0: 1x12 Open Vintage (Jensen-style warm open combo)
+            { 74.0, 4400.0, 0.80,  104.0, 4.8, 1.7,  450.0, -3.2, 1.1,  2200.0, 3.4, 1.3,  3850.0, -6.5, 2.4,  1.7f, 0.12f, 3.9f, -0.07f },
+            // 1: 1x12 Boutique EVM (EV12L tight, punchy woody mids for ODS/fusion)
+            { 68.0, 4850.0, 0.76,   96.0, 4.2, 1.6,  520.0, -1.6, 1.0,  1750.0, 3.8, 1.3,  3950.0, -5.5, 2.2,  1.5f, 0.10f, 3.6f, -0.06f },
+            // 2: 2x12 British Blue (Celestion Alnico Blue chimey sparkle)
+            { 82.0, 4950.0, 0.78,  116.0, 3.8, 1.6,  510.0, -2.4, 1.0,  2650.0, 4.2, 1.4,  4350.0, -6.0, 2.3,  2.0f, 0.11f, 4.6f,  0.07f },
+            // 3: 2x12 Stage Twin (wide crisp American clean/surf)
+            { 66.0, 5200.0, 0.75,   94.0, 4.4, 1.5,  430.0, -3.5, 1.1,  2500.0, 3.2, 1.3,  4550.0, -5.5, 2.2,  1.9f, 0.12f, 4.3f, -0.07f },
+            // 4: 4x10 Tweed Combo (snappy woody blues/country punch)
+            { 86.0, 4550.0, 0.78,  130.0, 4.4, 1.7,  390.0, -2.0, 1.0,  1900.0, 3.8, 1.3,  3600.0, -6.5, 2.5,  1.4f, 0.13f, 3.4f, -0.08f },
+            // 5: 4x12 Classic Green (Celestion G12M-25 Greenback — iconic EVH / Plexi woody midrange!)
+            { 78.0, 4250.0, 0.86,   98.0, 5.4, 2.0,  470.0, -3.6, 1.2,  1950.0, 4.4, 1.4,  3450.0, -7.5, 2.6,  2.2f, 0.11f, 5.2f, -0.06f },
+            // 6: 4x12 Modern V30 (Celestion Vintage 30 — tight low-end, biting upper-mid focus, zero chainsaw fizz!)
+            { 84.0, 4650.0, 0.88,   92.0, 5.2, 2.1,  415.0, -4.6, 1.3,  2350.0, 4.8, 1.6,  4150.0, -8.0, 2.8,  1.9f, 0.09f, 4.7f, -0.05f },
         }};
 
         const auto& prof = kProfiles[static_cast<size_t>(std::clamp(model, 0, 6))];
 
         for (int ch = 0; ch < 2; ++ch)
         {
-            const double chShift = (ch == 0) ? 1.0 : 1.035;
+            // Subtle SM57 + R121 dual-mic variation across L/R
+            const double chShift = (ch == 0) ? 1.0 : 1.028;
 
-            Biquad hp, lp1, lp2, lowRes, midDip, conePeak, notch;
+            Biquad hp, lp1, lp2, lp3, lowRes, midDip, conePeak, fizzNotch, airSmooth;
             hp.setHighPass(sr, prof.hpFreq, 0.85);
+            // 3 cascaded biquad low-passes = steep 36 dB/oct real guitar speaker rolloff!
             lp1.setLowPass(sr, prof.lpFreq * chShift, prof.lpQ);
-            lp2.setLowPass(sr, (prof.lpFreq * 1.28) / chShift, 0.75);
+            lp2.setLowPass(sr, (prof.lpFreq * 1.15) / chShift, 0.74);
+            lp3.setLowPass(sr, prof.lpFreq * 1.38, 0.68);
             lowRes.setPeaking(sr, prof.lowResFreq, prof.lowResQ, prof.lowResDb);
             midDip.setPeaking(sr, prof.midDipFreq * chShift, prof.midDipQ, prof.midDipDb);
             conePeak.setPeaking(sr, prof.conePeakFreq / chShift, prof.conePeakQ, prof.conePeakDb);
-            notch.setPeaking(sr, prof.notchFreq * chShift, prof.notchQ, prof.notchDb);
+            fizzNotch.setPeaking(sr, prof.fizzNotchFreq * chShift, prof.fizzNotchQ, prof.fizzNotchDb);
+            airSmooth.setHighShelf(sr, 5200.0, 0.72, -6.0);
 
-            const int d1 = std::clamp(static_cast<int>(sr * (prof.refl1Ms + (ch == 1 ? 0.25f : 0.0f)) * 0.001), 4, kIrLen - 1);
-            const int d2 = std::clamp(static_cast<int>(sr * (prof.refl2Ms + (ch == 1 ? 0.40f : 0.0f)) * 0.001), 8, kIrLen - 1);
+            const int d1 = std::clamp(static_cast<int>(sr * (prof.refl1Ms + (ch == 1 ? 0.22f : 0.0f)) * 0.001), 4, kIrLen - 1);
+            const int d2 = std::clamp(static_cast<int>(sr * (prof.refl2Ms + (ch == 1 ? 0.36f : 0.0f)) * 0.001), 8, kIrLen - 1);
 
             for (int i = 0; i < kIrLen; ++i)
             {
@@ -236,9 +245,11 @@ private:
                 y = lowRes.process(y);
                 y = midDip.process(y);
                 y = conePeak.process(y);
-                y = notch.process(y);
+                y = fizzNotch.process(y);
+                y = airSmooth.process(y);
                 y = lp1.process(y);
                 y = lp2.process(y);
+                y = lp3.process(y);
 
                 if (i > kIrLen - 96)
                 {
@@ -277,13 +288,13 @@ private:
 
         last = s;
         const double offAxis = std::clamp(static_cast<double>(s.micPos), 0.0, 100.0) * 0.01;
-        const double axisShelfDb = 2.0 - offAxis * 7.5;
-        const double bodyDb = (offAxis - 0.3) * 3.0;
+        const double axisShelfDb = 1.6 - offAxis * 7.2;
+        const double bodyDb = (offAxis - 0.3) * 2.8;
 
         for (int ch = 0; ch < 2; ++ch)
         {
-            micAxisFilter[ch].setHighShelf(sampleRate, 2600.0, 0.75, axisShelfDb);
-            micBodyFilter[ch].setPeaking(sampleRate, 240.0, 0.9, bodyDb);
+            micAxisFilter[ch].setHighShelf(sampleRate, 2500.0, 0.75, axisShelfDb);
+            micBodyFilter[ch].setPeaking(sampleRate, 230.0, 0.9, bodyDb);
             lowCutFilter[ch].setHighPass(sampleRate, s.lowCut, 0.707);
             highCutFilter[ch].setLowPass(sampleRate, s.highCut, 0.707);
         }

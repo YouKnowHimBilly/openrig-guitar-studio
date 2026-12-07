@@ -25,7 +25,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
     // Amp model map:
     // 0: Blackface Clean   1: Showstage Clean  2: Tweed Deluxe    3: British Chime  4: Boutique ODS
     // 5: Plexi Super Lead  6: Hot-Rod 80s Lead 7: Modern High-Gain 8: Tight Metal 100 9: Studio Console DI
-    // 10: Prophesy EL34
+    // 10: Prophesy EL34   11: EV-5149
 
     static const std::vector<FactoryPreset> presets = {
         // --- CLEAN ---
@@ -111,7 +111,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 1.0f }, { driveGain, 28.0f }, { driveTone, 58.0f }, { driveLevel, 1.5f },
                 { ampPower, 1.0f }, { ampModel, 0.0f }, { ampGain, 5.4f }, { ampBass, 5.0f },
                 { ampMid, 5.6f }, { ampTreble, 6.0f }, { ampPresence, 5.4f }, { ampMaster, 6.6f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 0.0f }, { cabMicPos, 30.0f }, { cabLowCut, 75.0f }, { cabHighCut, 9200.0f }, { cabRoom, 18.0f },
+                { cabPower, 1.0f }, { cabModel, 0.0f }, { cabMicPos, 30.0f }, { cabLowCut, 75.0f }, { cabHighCut, 7600.0f }, { cabRoom, 18.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f },
                 { reverbPower, 1.0f }, { reverbType, 0.0f }, { reverbDecay, 38.0f }, { reverbTone, 55.0f }, { reverbMix, 9.0f },
                 { outputLevel, 0.0f }, { limiterPower, 1.0f }
@@ -125,7 +125,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 0.0f }, { driveGain, 32.0f }, { driveTone, 54.0f }, { driveLevel, 2.0f },
                 { ampPower, 1.0f }, { ampModel, 2.0f }, { ampGain, 6.5f }, { ampBass, 4.8f },
                 { ampMid, 6.8f }, { ampTreble, 5.8f }, { ampPresence, 5.2f }, { ampMaster, 7.4f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 4.0f }, { cabMicPos, 35.0f }, { cabLowCut, 80.0f }, { cabHighCut, 8200.0f }, { cabRoom, 20.0f },
+                { cabPower, 1.0f }, { cabModel, 4.0f }, { cabMicPos, 35.0f }, { cabLowCut, 80.0f }, { cabHighCut, 7600.0f }, { cabRoom, 20.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f },
                 { reverbPower, 1.0f }, { reverbType, 0.0f }, { reverbDecay, 36.0f }, { reverbTone, 50.0f }, { reverbMix, 8.0f },
                 { outputLevel, -0.5f }, { limiterPower, 1.0f }
@@ -139,7 +139,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 0.0f },
                 { ampPower, 1.0f }, { ampModel, 3.0f }, { ampGain, 5.0f }, { ampBass, 4.6f },
                 { ampMid, 6.0f }, { ampTreble, 6.8f }, { ampPresence, 6.4f }, { ampMaster, 6.6f }, { ampBright, 1.0f },
-                { cabPower, 1.0f }, { cabModel, 2.0f }, { cabMicPos, 20.0f }, { cabLowCut, 75.0f }, { cabHighCut, 10800.0f }, { cabRoom, 18.0f },
+                { cabPower, 1.0f }, { cabModel, 2.0f }, { cabMicPos, 20.0f }, { cabLowCut, 75.0f }, { cabHighCut, 7600.0f }, { cabRoom, 18.0f },
                 { modPower, 1.0f }, { modType, 0.0f }, { modRate, 0.85f }, { modDepth, 30.0f }, { modMix, 26.0f },
                 { delayPower, 1.0f }, { delayType, 0.0f }, { delayTime, 380.0f }, { delayFeedback, 34.0f }, { delayMix, 22.0f },
                 { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 48.0f }, { reverbTone, 64.0f }, { reverbMix, 10.0f },
@@ -154,7 +154,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 1.0f }, { driveGain, 44.0f }, { driveTone, 60.0f }, { driveLevel, 1.5f },
                 { ampPower, 1.0f }, { ampModel, 3.0f }, { ampGain, 5.8f }, { ampBass, 5.0f },
                 { ampMid, 6.2f }, { ampTreble, 6.4f }, { ampPresence, 5.8f }, { ampMaster, 6.8f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 2.0f }, { cabMicPos, 26.0f }, { cabLowCut, 80.0f }, { cabHighCut, 9400.0f }, { cabRoom, 24.0f },
+                { cabPower, 1.0f }, { cabModel, 2.0f }, { cabMicPos, 26.0f }, { cabLowCut, 80.0f }, { cabHighCut, 7600.0f }, { cabRoom, 24.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f },
                 { reverbPower, 1.0f }, { reverbType, 0.0f }, { reverbDecay, 62.0f }, { reverbTone, 60.0f }, { reverbMix, 24.0f },
                 { outputLevel, -0.5f }, { limiterPower, 1.0f }
@@ -168,7 +168,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 0.0f },
                 { ampPower, 1.0f }, { ampModel, 1.0f }, { ampGain, 4.2f }, { ampBass, 4.6f },
                 { ampMid, 5.4f }, { ampTreble, 7.2f }, { ampPresence, 6.8f }, { ampMaster, 6.5f }, { ampBright, 1.0f },
-                { cabPower, 1.0f }, { cabModel, 4.0f }, { cabMicPos, 16.0f }, { cabLowCut, 80.0f }, { cabHighCut, 11400.0f }, { cabRoom, 14.0f },
+                { cabPower, 1.0f }, { cabModel, 4.0f }, { cabMicPos, 16.0f }, { cabLowCut, 80.0f }, { cabHighCut, 7600.0f }, { cabRoom, 14.0f },
                 { modPower, 0.0f },
                 { delayPower, 1.0f }, { delayType, 0.0f }, { delayTime, 118.0f }, { delayFeedback, 16.0f }, { delayMix, 28.0f },
                 { reverbPower, 1.0f }, { reverbType, 0.0f }, { reverbDecay, 32.0f }, { reverbTone, 64.0f }, { reverbMix, 6.0f },
@@ -185,7 +185,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 4.0f }, { driveGain, 42.0f }, { driveTone, 58.0f }, { driveLevel, 3.0f },
                 { ampPower, 1.0f }, { ampModel, 0.0f }, { ampGain, 5.2f }, { ampBass, 5.2f },
                 { ampMid, 5.8f }, { ampTreble, 6.0f }, { ampPresence, 5.6f }, { ampMaster, 6.8f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 0.0f }, { cabMicPos, 24.0f }, { cabLowCut, 70.0f }, { cabHighCut, 9600.0f }, { cabRoom, 18.0f },
+                { cabPower, 1.0f }, { cabModel, 0.0f }, { cabMicPos, 24.0f }, { cabLowCut, 70.0f }, { cabHighCut, 7600.0f }, { cabRoom, 18.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f },
                 { reverbPower, 1.0f }, { reverbType, 0.0f }, { reverbDecay, 42.0f }, { reverbTone, 58.0f }, { reverbMix, 10.0f },
                 { outputLevel, -0.5f }, { limiterPower, 1.0f }
@@ -199,7 +199,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 0.0f },
                 { ampPower, 1.0f }, { ampModel, 4.0f }, { ampGain, 6.6f }, { ampBass, 5.2f },
                 { ampMid, 7.0f }, { ampTreble, 5.8f }, { ampPresence, 5.6f }, { ampMaster, 6.8f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 1.0f }, { cabMicPos, 28.0f }, { cabLowCut, 75.0f }, { cabHighCut, 8600.0f }, { cabRoom, 18.0f },
+                { cabPower, 1.0f }, { cabModel, 1.0f }, { cabMicPos, 28.0f }, { cabLowCut, 75.0f }, { cabHighCut, 7600.0f }, { cabRoom, 18.0f },
                 { modPower, 0.0f },
                 { delayPower, 1.0f }, { delayType, 1.0f }, { delayTime, 340.0f }, { delayFeedback, 28.0f }, { delayMix, 18.0f },
                 { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 46.0f }, { reverbTone, 54.0f }, { reverbMix, 10.0f },
@@ -214,7 +214,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 1.0f }, { driveGain, 34.0f }, { driveTone, 52.0f }, { driveLevel, 1.0f },
                 { ampPower, 1.0f }, { ampModel, 4.0f }, { ampGain, 5.6f }, { ampBass, 5.6f },
                 { ampMid, 6.6f }, { ampTreble, 5.4f }, { ampPresence, 5.0f }, { ampMaster, 7.2f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 1.0f }, { cabMicPos, 32.0f }, { cabLowCut, 72.0f }, { cabHighCut, 8400.0f }, { cabRoom, 20.0f },
+                { cabPower, 1.0f }, { cabModel, 1.0f }, { cabMicPos, 32.0f }, { cabLowCut, 72.0f }, { cabHighCut, 7600.0f }, { cabRoom, 20.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f },
                 { reverbPower, 1.0f }, { reverbType, 0.0f }, { reverbDecay, 40.0f }, { reverbTone, 52.0f }, { reverbMix, 8.0f },
                 { outputLevel, -0.5f }, { limiterPower, 1.0f }
@@ -228,7 +228,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 0.0f }, { driveGain, 52.0f }, { driveTone, 58.0f }, { driveLevel, 3.0f },
                 { ampPower, 1.0f }, { ampModel, 2.0f }, { ampGain, 6.8f }, { ampBass, 5.4f },
                 { ampMid, 7.2f }, { ampTreble, 6.0f }, { ampPresence, 5.6f }, { ampMaster, 7.6f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 4.0f }, { cabMicPos, 28.0f }, { cabLowCut, 80.0f }, { cabHighCut, 8500.0f }, { cabRoom, 20.0f },
+                { cabPower, 1.0f }, { cabModel, 4.0f }, { cabMicPos, 28.0f }, { cabLowCut, 80.0f }, { cabHighCut, 7600.0f }, { cabRoom, 20.0f },
                 { modPower, 0.0f },
                 { delayPower, 1.0f }, { delayType, 0.0f }, { delayTime, 150.0f }, { delayFeedback, 20.0f }, { delayMix, 16.0f },
                 { reverbPower, 1.0f }, { reverbType, 0.0f }, { reverbDecay, 44.0f }, { reverbTone, 54.0f }, { reverbMix, 10.0f },
@@ -243,7 +243,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 1.0f }, { driveGain, 30.0f }, { driveTone, 50.0f }, { driveLevel, 1.5f },
                 { ampPower, 1.0f }, { ampModel, 0.0f }, { ampGain, 5.2f }, { ampBass, 5.8f },
                 { ampMid, 5.6f }, { ampTreble, 5.6f }, { ampPresence, 5.0f }, { ampMaster, 7.0f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 0.0f }, { cabMicPos, 38.0f }, { cabLowCut, 70.0f }, { cabHighCut, 8400.0f }, { cabRoom, 18.0f },
+                { cabPower, 1.0f }, { cabModel, 0.0f }, { cabMicPos, 38.0f }, { cabLowCut, 70.0f }, { cabHighCut, 7600.0f }, { cabRoom, 18.0f },
                 { modPower, 1.0f }, { modType, 1.0f }, { modRate, 3.6f }, { modDepth, 48.0f }, { modMix, 55.0f },
                 { delayPower, 0.0f },
                 { reverbPower, 1.0f }, { reverbType, 0.0f }, { reverbDecay, 52.0f }, { reverbTone, 50.0f }, { reverbMix, 18.0f },
@@ -253,6 +253,21 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
 
         // --- ROCK ---
         {
+            "My Pal Ed", "Rock", "eddie van halen evh 5150 ev-5149 brown sound micropitch micro eventide h3000 panama unchained balance eruption hot for teacher",
+            {
+                { inputTrim, 1.0f }, { gatePower, 1.0f }, { gateThreshold, -48.0f },
+                { compPower, 0.0f }, { compMode, 4.0f }, { compSustain, 40.0f }, { compLevel, 1.5f },
+                { drivePower, 0.0f }, { driveType, 4.0f }, { driveGain, 22.0f }, { driveTone, 60.0f }, { driveLevel, 2.0f },
+                { ampPower, 1.0f }, { ampModel, 11.0f }, { ampGain, 6.4f }, { ampBass, 5.8f },
+                { ampMid, 6.8f }, { ampTreble, 6.4f }, { ampPresence, 6.6f }, { ampMaster, 7.2f }, { ampBright, 1.0f },
+                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 22.0f }, { cabLowCut, 82.0f }, { cabHighCut, 7400.0f }, { cabRoom, 14.0f },
+                { modPower, 1.0f }, { modType, 5.0f }, { modRate, 2.2f }, { modDepth, 42.0f }, { modMix, 46.0f },
+                { delayPower, 1.0f }, { delayType, 0.0f }, { delayTime, 325.0f }, { delayFeedback, 22.0f }, { delayMix, 14.0f },
+                { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 38.0f }, { reverbTone, 54.0f }, { reverbMix, 9.0f },
+                { outputLevel, -0.5f }, { limiterPower, 1.0f }
+            }
+        },
+        {
             "1776 Studio FET Punch", "Rock", "1776 1176 fet compressor punchy studio crunch british chime",
             {
                 { inputTrim, 0.5f }, { gatePower, 1.0f }, { gateThreshold, -58.0f },
@@ -260,7 +275,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 0.0f },
                 { ampPower, 1.0f }, { ampModel, 3.0f }, { ampGain, 5.6f }, { ampBass, 5.0f },
                 { ampMid, 6.4f }, { ampTreble, 6.4f }, { ampPresence, 6.0f }, { ampMaster, 7.0f }, { ampBright, 1.0f },
-                { cabPower, 1.0f }, { cabModel, 2.0f }, { cabMicPos, 22.0f }, { cabLowCut, 78.0f }, { cabHighCut, 9800.0f }, { cabRoom, 18.0f },
+                { cabPower, 1.0f }, { cabModel, 2.0f }, { cabMicPos, 22.0f }, { cabLowCut, 78.0f }, { cabHighCut, 7600.0f }, { cabRoom, 18.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f },
                 { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 36.0f }, { reverbTone, 58.0f }, { reverbMix, 6.0f },
                 { outputLevel, -0.5f }, { limiterPower, 1.0f }
@@ -274,7 +289,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 0.0f }, { driveGain, 32.0f }, { driveTone, 60.0f }, { driveLevel, 3.0f },
                 { ampPower, 1.0f }, { ampModel, 5.0f }, { ampGain, 7.2f }, { ampBass, 5.4f },
                 { ampMid, 6.8f }, { ampTreble, 6.4f }, { ampPresence, 6.2f }, { ampMaster, 7.5f }, { ampBright, 1.0f },
-                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 25.0f }, { cabLowCut, 85.0f }, { cabHighCut, 8400.0f }, { cabRoom, 22.0f },
+                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 25.0f }, { cabLowCut, 85.0f }, { cabHighCut, 7600.0f }, { cabRoom, 22.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f },
                 { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 35.0f }, { reverbTone, 55.0f }, { reverbMix, 4.0f },
                 { outputLevel, -1.0f }, { limiterPower, 1.0f }
@@ -287,7 +302,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { compPower, 0.0f }, { drivePower, 0.0f },
                 { ampPower, 1.0f }, { ampModel, 5.0f }, { ampGain, 6.6f }, { ampBass, 5.6f },
                 { ampMid, 7.2f }, { ampTreble, 6.2f }, { ampPresence, 6.0f }, { ampMaster, 7.8f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 28.0f }, { cabLowCut, 80.0f }, { cabHighCut, 8200.0f }, { cabRoom, 24.0f },
+                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 28.0f }, { cabLowCut, 80.0f }, { cabHighCut, 7600.0f }, { cabRoom, 24.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f },
                 { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 30.0f }, { reverbTone, 54.0f }, { reverbMix, 2.0f },
                 { outputLevel, -0.5f }, { limiterPower, 1.0f }
@@ -301,7 +316,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 0.0f }, { driveGain, 24.0f }, { driveTone, 64.0f }, { driveLevel, 3.0f },
                 { ampPower, 1.0f }, { ampModel, 6.0f }, { ampGain, 7.4f }, { ampBass, 5.4f },
                 { ampMid, 6.8f }, { ampTreble, 6.6f }, { ampPresence, 6.4f }, { ampMaster, 7.0f }, { ampBright, 1.0f },
-                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 20.0f }, { cabLowCut, 90.0f }, { cabHighCut, 8600.0f }, { cabRoom, 18.0f },
+                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 20.0f }, { cabLowCut, 90.0f }, { cabHighCut, 7600.0f }, { cabRoom, 18.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f },
                 { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 36.0f }, { reverbTone, 58.0f }, { reverbMix, 5.0f },
                 { outputLevel, -1.0f }, { limiterPower, 1.0f }
@@ -315,7 +330,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 2.0f }, { driveGain, 36.0f }, { driveTone, 62.0f }, { driveLevel, 2.0f },
                 { ampPower, 1.0f }, { ampModel, 6.0f }, { ampGain, 7.6f }, { ampBass, 5.8f },
                 { ampMid, 6.2f }, { ampTreble, 6.8f }, { ampPresence, 6.6f }, { ampMaster, 7.2f }, { ampBright, 1.0f },
-                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 20.0f }, { cabLowCut, 88.0f }, { cabHighCut, 8600.0f }, { cabRoom, 18.0f },
+                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 20.0f }, { cabLowCut, 88.0f }, { cabHighCut, 7600.0f }, { cabRoom, 18.0f },
                 { modPower, 1.0f }, { modType, 0.0f }, { modRate, 0.7f }, { modDepth, 26.0f }, { modMix, 20.0f },
                 { delayPower, 1.0f }, { delayType, 2.0f }, { delayTime, 360.0f }, { delayFeedback, 24.0f }, { delayMix, 15.0f },
                 { reverbPower, 1.0f }, { reverbType, 2.0f }, { reverbDecay, 44.0f }, { reverbTone, 58.0f }, { reverbMix, 6.0f },
@@ -330,7 +345,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 2.0f }, { driveGain, 64.0f }, { driveTone, 66.0f }, { driveLevel, 2.0f },
                 { ampPower, 1.0f }, { ampModel, 3.0f }, { ampGain, 6.2f }, { ampBass, 5.4f },
                 { ampMid, 6.6f }, { ampTreble, 6.6f }, { ampPresence, 6.4f }, { ampMaster, 7.2f }, { ampBright, 1.0f },
-                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 22.0f }, { cabLowCut, 90.0f }, { cabHighCut, 8800.0f }, { cabRoom, 16.0f },
+                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 22.0f }, { cabLowCut, 90.0f }, { cabHighCut, 7600.0f }, { cabRoom, 16.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f }, { reverbPower, 0.0f },
                 { outputLevel, -1.0f }, { limiterPower, 1.0f }
             }
@@ -345,7 +360,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 0.0f }, { driveGain, 14.0f }, { driveTone, 72.0f }, { driveLevel, 3.5f },
                 { ampPower, 1.0f }, { ampModel, 10.0f }, { ampGain, 7.4f }, { ampBass, 5.0f },
                 { ampMid, 7.4f }, { ampTreble, 6.4f }, { ampPresence, 7.2f }, { ampMaster, 7.6f }, { ampBright, 1.0f },
-                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 14.0f }, { cabLowCut, 115.0f }, { cabHighCut, 8600.0f }, { cabRoom, 10.0f },
+                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 14.0f }, { cabLowCut, 115.0f }, { cabHighCut, 7600.0f }, { cabRoom, 10.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f }, { reverbPower, 0.0f },
                 { outputLevel, -1.5f }, { limiterPower, 1.0f }
             }
@@ -358,7 +373,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 0.0f }, { driveGain, 16.0f }, { driveTone, 68.0f }, { driveLevel, 4.5f },
                 { ampPower, 1.0f }, { ampModel, 7.0f }, { ampGain, 8.0f }, { ampBass, 6.0f },
                 { ampMid, 3.8f }, { ampTreble, 7.0f }, { ampPresence, 7.2f }, { ampMaster, 6.2f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 14.0f }, { cabLowCut, 95.0f }, { cabHighCut, 8200.0f }, { cabRoom, 8.0f },
+                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 14.0f }, { cabLowCut, 95.0f }, { cabHighCut, 7600.0f }, { cabRoom, 8.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f }, { reverbPower, 0.0f },
                 { outputLevel, -1.5f }, { limiterPower, 1.0f }
             }
@@ -371,7 +386,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 0.0f }, { driveGain, 12.0f }, { driveTone, 72.0f }, { driveLevel, 5.0f },
                 { ampPower, 1.0f }, { ampModel, 8.0f }, { ampGain, 7.6f }, { ampBass, 5.4f },
                 { ampMid, 5.6f }, { ampTreble, 6.8f }, { ampPresence, 7.0f }, { ampMaster, 6.0f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 16.0f }, { cabLowCut, 105.0f }, { cabHighCut, 7900.0f }, { cabRoom, 6.0f },
+                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 16.0f }, { cabLowCut, 105.0f }, { cabHighCut, 7600.0f }, { cabRoom, 6.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f }, { reverbPower, 0.0f },
                 { outputLevel, -1.5f }, { limiterPower, 1.0f }
             }
@@ -384,7 +399,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 0.0f }, { driveGain, 8.0f }, { driveTone, 76.0f }, { driveLevel, 5.5f },
                 { ampPower, 1.0f }, { ampModel, 8.0f }, { ampGain, 7.2f }, { ampBass, 4.8f },
                 { ampMid, 6.4f }, { ampTreble, 7.2f }, { ampPresence, 7.4f }, { ampMaster, 5.8f }, { ampBright, 1.0f },
-                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 12.0f }, { cabLowCut, 120.0f }, { cabHighCut, 7800.0f }, { cabRoom, 4.0f },
+                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 12.0f }, { cabLowCut, 120.0f }, { cabHighCut, 7600.0f }, { cabRoom, 4.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f }, { reverbPower, 0.0f },
                 { outputLevel, -1.5f }, { limiterPower, 1.0f }
             }
@@ -397,7 +412,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 0.0f }, { driveGain, 20.0f }, { driveTone, 64.0f }, { driveLevel, 4.0f },
                 { ampPower, 1.0f }, { ampModel, 7.0f }, { ampGain, 8.4f }, { ampBass, 6.4f },
                 { ampMid, 4.8f }, { ampTreble, 6.6f }, { ampPresence, 6.8f }, { ampMaster, 6.4f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 20.0f }, { cabLowCut, 88.0f }, { cabHighCut, 8000.0f }, { cabRoom, 10.0f },
+                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 20.0f }, { cabLowCut, 88.0f }, { cabHighCut, 7600.0f }, { cabRoom, 10.0f },
                 { modPower, 0.0f }, { delayPower, 0.0f }, { reverbPower, 0.0f },
                 { outputLevel, -1.5f }, { limiterPower, 1.0f }
             }
@@ -427,7 +442,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 5.0f }, { driveGain, 68.0f }, { driveTone, 62.0f }, { driveLevel, 2.0f },
                 { ampPower, 1.0f }, { ampModel, 5.0f }, { ampGain, 6.8f }, { ampBass, 4.2f },
                 { ampMid, 7.4f }, { ampTreble, 6.2f }, { ampPresence, 6.6f }, { ampMaster, 8.2f }, { ampBright, 1.0f },
-                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 26.0f }, { cabLowCut, 75.0f }, { cabHighCut, 8600.0f }, { cabRoom, 24.0f },
+                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 26.0f }, { cabLowCut, 75.0f }, { cabHighCut, 7600.0f }, { cabRoom, 24.0f },
                 { modPower, 1.0f }, { modType, 4.0f }, { modRate, 2.1f }, { modDepth, 68.0f }, { modMix, 64.0f },
                 { delayPower, 1.0f }, { delayType, 0.0f }, { delayTime, 310.0f }, { delayFeedback, 26.0f }, { delayMix, 18.0f },
                 { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 48.0f }, { reverbTone, 56.0f }, { reverbMix, 10.0f },
@@ -442,7 +457,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 4.0f }, { driveGain, 56.0f }, { driveTone, 60.0f }, { driveLevel, 2.5f },
                 { ampPower, 1.0f }, { ampModel, 4.0f }, { ampGain, 6.8f }, { ampBass, 5.0f },
                 { ampMid, 7.2f }, { ampTreble, 5.8f }, { ampPresence, 5.6f }, { ampMaster, 7.0f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 1.0f }, { cabMicPos, 26.0f }, { cabLowCut, 80.0f }, { cabHighCut, 8400.0f }, { cabRoom, 18.0f },
+                { cabPower, 1.0f }, { cabModel, 1.0f }, { cabMicPos, 26.0f }, { cabLowCut, 80.0f }, { cabHighCut, 7600.0f }, { cabRoom, 18.0f },
                 { modPower, 0.0f },
                 { delayPower, 1.0f }, { delayType, 0.0f }, { delayTime, 390.0f }, { delayFeedback, 38.0f }, { delayMix, 24.0f },
                 { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 52.0f }, { reverbTone, 56.0f }, { reverbMix, 12.0f },
@@ -457,7 +472,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 0.0f }, { driveGain, 36.0f }, { driveTone, 64.0f }, { driveLevel, 3.0f },
                 { ampPower, 1.0f }, { ampModel, 6.0f }, { ampGain, 8.2f }, { ampBass, 5.0f },
                 { ampMid, 7.2f }, { ampTreble, 6.6f }, { ampPresence, 6.4f }, { ampMaster, 7.0f }, { ampBright, 1.0f },
-                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 22.0f }, { cabLowCut, 92.0f }, { cabHighCut, 8200.0f }, { cabRoom, 14.0f },
+                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 22.0f }, { cabLowCut, 92.0f }, { cabHighCut, 7600.0f }, { cabRoom, 14.0f },
                 { modPower, 1.0f }, { modType, 0.0f }, { modRate, 0.6f }, { modDepth, 30.0f }, { modMix, 24.0f },
                 { delayPower, 1.0f }, { delayType, 2.0f }, { delayTime, 420.0f }, { delayFeedback, 42.0f }, { delayMix, 30.0f },
                 { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 56.0f }, { reverbTone, 60.0f }, { reverbMix, 12.0f },
@@ -472,7 +487,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 0.0f }, { driveGain, 32.0f }, { driveTone, 64.0f }, { driveLevel, 3.5f },
                 { ampPower, 1.0f }, { ampModel, 7.0f }, { ampGain, 8.2f }, { ampBass, 5.2f },
                 { ampMid, 6.8f }, { ampTreble, 6.4f }, { ampPresence, 6.2f }, { ampMaster, 6.8f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 24.0f }, { cabLowCut, 90.0f }, { cabHighCut, 7800.0f }, { cabRoom, 14.0f },
+                { cabPower, 1.0f }, { cabModel, 6.0f }, { cabMicPos, 24.0f }, { cabLowCut, 90.0f }, { cabHighCut, 7600.0f }, { cabRoom, 14.0f },
                 { modPower, 0.0f },
                 { delayPower, 1.0f }, { delayType, 2.0f }, { delayTime, 430.0f }, { delayFeedback, 44.0f }, { delayMix, 30.0f },
                 { reverbPower, 1.0f }, { reverbType, 2.0f }, { reverbDecay, 60.0f }, { reverbTone, 56.0f }, { reverbMix, 14.0f },
@@ -487,7 +502,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 1.0f }, { driveGain, 38.0f }, { driveTone, 54.0f }, { driveLevel, 2.0f },
                 { ampPower, 1.0f }, { ampModel, 4.0f }, { ampGain, 7.6f }, { ampBass, 5.0f },
                 { ampMid, 7.6f }, { ampTreble, 5.6f }, { ampPresence, 5.4f }, { ampMaster, 7.0f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 1.0f }, { cabMicPos, 30.0f }, { cabLowCut, 80.0f }, { cabHighCut, 8000.0f }, { cabRoom, 18.0f },
+                { cabPower, 1.0f }, { cabModel, 1.0f }, { cabMicPos, 30.0f }, { cabLowCut, 80.0f }, { cabHighCut, 7600.0f }, { cabRoom, 18.0f },
                 { modPower, 0.0f },
                 { delayPower, 1.0f }, { delayType, 2.0f }, { delayTime, 400.0f }, { delayFeedback, 40.0f }, { delayMix, 26.0f },
                 { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 54.0f }, { reverbTone, 54.0f }, { reverbMix, 14.0f },
@@ -502,7 +517,7 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
                 { drivePower, 1.0f }, { driveType, 0.0f }, { driveGain, 45.0f }, { driveTone, 58.0f }, { driveLevel, 2.5f },
                 { ampPower, 1.0f }, { ampModel, 5.0f }, { ampGain, 7.8f }, { ampBass, 5.0f },
                 { ampMid, 7.2f }, { ampTreble, 6.0f }, { ampPresence, 5.8f }, { ampMaster, 7.4f }, { ampBright, 0.0f },
-                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 28.0f }, { cabLowCut, 90.0f }, { cabHighCut, 7800.0f }, { cabRoom, 16.0f },
+                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 28.0f }, { cabLowCut, 90.0f }, { cabHighCut, 7600.0f }, { cabRoom, 16.0f },
                 { modPower, 0.0f },
                 { delayPower, 1.0f }, { delayType, 0.0f }, { delayTime, 410.0f }, { delayFeedback, 42.0f }, { delayMix, 28.0f },
                 { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 56.0f }, { reverbTone, 56.0f }, { reverbMix, 14.0f },

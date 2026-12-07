@@ -103,7 +103,8 @@ inline juce::StringArray ampModels()
         "Modern High-Gain",
         "Tight Metal 100",
         "Studio Console DI",
-        "Prophesy EL34"
+        "Prophesy EL34",
+        "EV-5149"
     };
 }
 
@@ -128,7 +129,8 @@ inline juce::StringArray modTypes()
         "Vintage Tremolo",
         "Analog Phaser",
         "Rotary Speaker",
-        "Optical Vibe"
+        "Optical Vibe",
+        "Micro"
     };
 }
 
@@ -235,7 +237,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
         juce::NormalisableRange<float>(20.0f, 250.0f, 1.0f, 0.5f), 65.0f, hzAttrs));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{ cabHighCut, 1 }, "Cab High Cut",
-        juce::NormalisableRange<float>(3000.0f, 18000.0f, 10.0f, 0.5f), 9500.0f, hzAttrs));
+        juce::NormalisableRange<float>(3000.0f, 18000.0f, 10.0f, 0.5f), 7800.0f, hzAttrs));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{ cabRoom, 1 }, "Cab Room",
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.5f), 14.0f, pctAttrs));

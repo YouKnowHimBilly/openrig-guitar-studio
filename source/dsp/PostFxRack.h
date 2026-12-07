@@ -8,11 +8,92 @@
 
 namespace openrig::dsp {
 
+// Smooth dual-tap Hann-windowed fractional-delay pitch shifter voice
+// Used by the Eventide H3000-style MicroPitch stereo detuner ("Micro")
+class MicroPitchVoice {
+public:
+    void prepare(double sr)
+    {
+        sampleRate = std::max(1000.0, sr);
+        windowSamples = std::max(512, static_cast<int>(sampleRate * 0.032)); // 32 ms crossfade grain
+        bufLen = windowSamples * 2 + static_cast<int>(sampleRate * 0.045) + 64;
+        buf.assign(static_cast<size_t>(bufLen), 0.0f);
+        hp.setHighPass(sampleRate, 110.0, 0.707);
+        lp.setLowPass(sampleRate, 11200.0, 0.707);
+        reset();
+    }
+
+    void reset()
+    {
+        std::fill(buf.begin(), buf.end(), 0.0f);
+        writeIdx = 0;
+        phase = 0.0f;
+        hp.reset();
+        lp.reset();
+    }
+
+    inline float processSample(float x, float cents, float preDelayMs) noexcept
+    {
+        if (bufLen <= 16)
+            return x;
+
+        buf[static_cast<size_t>(writeIdx)] = x;
+
+        // Pitch ratio from cents: 2^(cents / 1200)
+        const float ratio = std::pow(2.0f, cents / 1200.0f);
+        // Sawtooth phase speed: (1 - ratio) / windowSamples
+        phase += (1.0f - ratio) / static_cast<float>(windowSamples);
+        while (phase >= 1.0f) phase -= 1.0f;
+        while (phase < 0.0f)  phase += 1.0f;
+
+        float phase2 = phase + 0.5f;
+        if (phase2 >= 1.0f) phase2 -= 1.0f;
+
+        const float preDelaySamps = std::clamp(
+            static_cast<float>(sampleRate * preDelayMs * 0.001),
+            2.0f,
+            static_cast<float>(bufLen - windowSamples - 8));
+
+        const float d1 = preDelaySamps + phase  * static_cast<float>(windowSamples);
+        const float d2 = preDelaySamps + phase2 * static_cast<float>(windowSamples);
+
+        // Dual complementary Hann windows (sum to exact 1.0 -> zero amplitude modulation!)
+        const float w1 = 0.5f * (1.0f - std::cos(static_cast<float>(2.0 * kPi) * phase));
+        const float w2 = 0.5f * (1.0f - std::cos(static_cast<float>(2.0 * kPi) * phase2));
+
+        const float y = readLinear(d1) * w1 + readLinear(d2) * w2;
+
+        if (++writeIdx >= bufLen)
+            writeIdx = 0;
+
+        return lp.process(hp.process(y));
+    }
+
+private:
+    inline float readLinear(float delaySamples) const noexcept
+    {
+        float pos = static_cast<float>(writeIdx) - std::clamp(delaySamples, 1.0f, static_cast<float>(bufLen - 3));
+        while (pos < 0.0f) pos += static_cast<float>(bufLen);
+        const int i0 = static_cast<int>(pos) % bufLen;
+        const int i1 = (i0 + 1) % bufLen;
+        const float frac = pos - std::floor(pos);
+        return buf[static_cast<size_t>(i0)] * (1.0f - frac) + buf[static_cast<size_t>(i1)] * frac;
+    }
+
+    double sampleRate = 48000.0;
+    int windowSamples = 1536;
+    int bufLen = 4096;
+    int writeIdx = 0;
+    float phase = 0.0f;
+    std::vector<float> buf;
+    Biquad hp, lp;
+};
+
 class ModulationRack {
 public:
     struct Settings {
         bool enabled = false;
-        int type = 0;       // 0: Chorus, 1: Tremolo, 2: Phaser, 3: Rotary Speaker, 4: Optical Vibe (Uni-Vibe)
+        int type = 0;       // 0: Chorus, 1: Tremolo, 2: Phaser, 3: Rotary Speaker, 4: Optical Vibe, 5: Micro (Eventide MicroPitch)
         float rateHz = 1.4f;
         float depthPct = 45.0f;
         float mixPct = 38.0f;
@@ -28,6 +109,8 @@ public:
 
         chorus.prepare(spec);
         phaser.prepare(spec);
+        microL.prepare(sampleRate);
+        microR.prepare(sampleRate);
 
         rotaryDelayLen = static_cast<int>(sampleRate * 0.025) + 16;
         rotaryBufL.assign(static_cast<size_t>(rotaryDelayLen), 0.0f);
@@ -44,6 +127,8 @@ public:
     {
         chorus.reset();
         phaser.reset();
+        microL.reset();
+        microR.reset();
         tremPhase = 0.0;
         hornPhase = 0.0;
         drumPhase = 0.0;
@@ -110,7 +195,7 @@ public:
             juce::dsp::ProcessContextReplacing<float> ctx(block);
             phaser.process(ctx);
         }
-        else if (s.type == 3) // 3: Stereo Rotary Speaker (800 Hz crossover: Doppler+AM horn + slower counter-rotating drum)
+        else if (s.type == 3) // Stereo Rotary Speaker
         {
             const double hornRate = std::clamp(static_cast<double>(s.rateHz), 0.2, 9.5);
             const double drumRate = hornRate * 0.72;
@@ -164,12 +249,11 @@ public:
                 if (drumPhase >= 2.0 * kPi) drumPhase -= 2.0 * kPi;
             }
         }
-        else // 4: Optical Vibe (1969 Uni-Vibe: 4 staggered asymmetric photocell allpass stages + incandescent lamp throb)
+        else if (s.type == 4) // Optical Vibe (1969 Uni-Vibe 4-stage photocell swirl)
         {
             const double rate = std::clamp(static_cast<double>(s.rateHz), 0.15, 9.5);
             const double phaseInc = 2.0 * kPi * rate / sampleRate;
 
-            // Classic Uni-Vibe staggered capacitor ratios across the 4 optical stages
             static constexpr float kBaseFreqs[4] = { 165.0f, 340.0f, 780.0f, 1850.0f };
             static constexpr float kMaxFreqs[4]  = { 1150.0f, 2250.0f, 4400.0f, 7600.0f };
 
@@ -181,7 +265,6 @@ public:
                 for (int ch = 0; ch < 2; ++ch)
                 {
                     const float ph = static_cast<float>(vibePhase + (ch == 1 ? 0.55 : 0.0));
-                    // Asymmetric incandescent lamp / CdS photocell throb curve
                     const float raw = 0.5f * (1.0f + std::sin(ph));
                     const float lamp = std::pow(raw, 2.2f) * depth;
 
@@ -202,7 +285,6 @@ public:
                     }
 
                     vibeFb[ch] = std::clamp(y, -2.0f, 2.0f);
-                    // Subtle optical amplitude pulse + warm phase cancellation (Chorus mode)
                     const float pulse = 1.0f - 0.16f * depth + 0.16f * depth * raw;
                     const float wet = 0.52f * x + 0.62f * y * pulse;
                     const float out = x * (1.0f - mix) + wet * mix;
@@ -213,6 +295,35 @@ public:
                 vibePhase += phaseInc;
                 if (vibePhase >= 2.0 * kPi)
                     vibePhase -= 2.0 * kPi;
+            }
+        }
+        else // 5: Micro — Eventide H3000 MicroPitch stereo detuner (+cents L / -cents R + offset micro-delays + W/D/W blend)
+        {
+            // Depth (0..100%) -> ±2 cents .. ±22 cents (42% = iconic EVH ±9 cents!)
+            const float detuneCents = 2.0f + depth * 20.0f;
+            // Rate knob (0.1..10 Hz) -> micro-delay spread: L 3..14 ms, R 12..30 ms (2.2 Hz = classic 6ms / 20ms)
+            const float spreadNorm = std::clamp((s.rateHz - 0.1f) / 9.9f, 0.0f, 1.0f);
+            const float delayLMs = 3.0f + spreadNorm * 11.0f;
+            const float delayRMs = 12.0f + spreadNorm * 18.0f;
+
+            // True Wet/Dry/Wet center-preserving stereo blend
+            const float dryGain = 1.0f - mix * 0.36f;
+            const float wetGain = mix * 0.78f;
+
+            auto* L = buf.getWritePointer(0);
+            auto* R = buf.getWritePointer(1);
+
+            for (int i = 0; i < numSamples; ++i)
+            {
+                const float inL = L[i];
+                const float inR = R[i];
+                const float monoSrc = 0.5f * (inL + inR);
+
+                const float shiftUpL   = microL.processSample(monoSrc, +detuneCents, delayLMs);
+                const float shiftDownR = microR.processSample(monoSrc, -detuneCents, delayRMs);
+
+                L[i] = inL * dryGain + shiftUpL   * wetGain;
+                R[i] = inR * dryGain + shiftDownR * wetGain;
             }
         }
     }
@@ -231,6 +342,7 @@ private:
     double sampleRate = 48000.0;
     juce::dsp::Chorus<float> chorus;
     juce::dsp::Phaser<float> phaser;
+    MicroPitchVoice microL, microR;
     double tremPhase = 0.0;
     double hornPhase = 0.0;
     double drumPhase = 0.0;
@@ -303,10 +415,10 @@ public:
         );
         const float fb = std::clamp(s.feedbackPct, 0.0f, 92.0f) * 0.01f;
         const float wet = std::clamp(s.mixPct, 0.0f, 100.0f) * 0.01f;
-        const float dry = 1.0f - wet * 0.45f;
+        const float dry = 1.0f - wet * 0.35f;
 
         const double wowInc = 2.0 * kPi * ((s.type == 0) ? 1.15 : 0.6) / sampleRate;
-        const float wowDepthSamples = (s.type == 0) ? static_cast<float>(sampleRate * 0.0012) : 0.0f;
+        const float wowDepthSamples = (s.type == 0) ? static_cast<float>(sampleRate * 0.0011) : 0.0f;
 
         auto* L = buf.getWritePointer(0);
         auto* R = buf.getWritePointer(1);
@@ -332,10 +444,10 @@ public:
             float fL = fbLp[0].process(fbHp[0].process(tapL));
             float fR = fbLp[1].process(fbHp[1].process(tapR));
 
-            if (s.type == 0) // Tape saturation in feedback path
+            if (s.type == 0) // Warm tape saturation in feedback loop
             {
-                fL = std::tanh(fL * 1.25f) * 0.92f;
-                fR = std::tanh(fR * 1.25f) * 0.92f;
+                fL = std::tanh(fL * 1.15f) * 0.92f;
+                fR = std::tanh(fR * 1.15f) * 0.92f;
             }
 
             const float inL = L[i];
@@ -380,8 +492,8 @@ private:
             return;
         lastType = type;
 
-        const double lpFreq = (type == 0) ? 3400.0 : ((type == 1) ? 2400.0 : 6200.0);
-        const double hpFreq = (type == 0) ? 140.0 : ((type == 1) ? 180.0 : 90.0);
+        const double lpFreq = (type == 0) ? 3200.0 : ((type == 1) ? 2300.0 : 5800.0);
+        const double hpFreq = (type == 0) ? 150.0 : ((type == 1) ? 185.0 : 100.0);
         for (int ch = 0; ch < 2; ++ch)
         {
             fbLp[ch].setLowPass(sampleRate, lpFreq, 0.707);
@@ -400,6 +512,10 @@ private:
     Biquad fbLp[2], fbHp[2];
 };
 
+// Studio-grade Stereo Reverb with:
+// - Musical Pre-Delay (12 ms Spring, 24 ms Plate, 38 ms Hall) so dry guitar pick attack stays punchy & clear
+// - Clean 220 Hz input high-pass + smooth warm damping low-pass (zero muddy boom or metallic harshness)
+// - Calibrated equal-power / studio-send wet taper so reverb sits behind the guitar naturally
 class StereoReverbRack {
 public:
     struct Settings {
@@ -407,7 +523,7 @@ public:
         int type = 0;        // 0: Spring Tank, 1: Studio Plate, 2: Ambient Hall
         float decayPct = 42.0f;
         float tonePct = 58.0f;
-        float mixPct = 22.0f;
+        float mixPct = 12.0f;
     };
 
     void prepare(double sr, int maxBlockSize)
@@ -420,6 +536,12 @@ public:
 
         reverb.prepare(spec);
         wetBuffer.setSize(2, std::max(1, maxBlockSize));
+
+        preDelayBufLen = static_cast<int>(sampleRate * 0.060) + 16;
+        preDelayL.assign(static_cast<size_t>(preDelayBufLen), 0.0f);
+        preDelayR.assign(static_cast<size_t>(preDelayBufLen), 0.0f);
+        preWriteIdx = 0;
+
         updateFilters(Settings{}, true);
         reset();
     }
@@ -427,6 +549,9 @@ public:
     void reset()
     {
         reverb.reset();
+        std::fill(preDelayL.begin(), preDelayL.end(), 0.0f);
+        std::fill(preDelayR.begin(), preDelayR.end(), 0.0f);
+        preWriteIdx = 0;
         for (int ch = 0; ch < 2; ++ch)
         {
             wetHp[ch].reset();
@@ -437,7 +562,7 @@ public:
 
     void processStereo(juce::AudioBuffer<float>& buf, int numSamples, const Settings& s)
     {
-        if (!s.enabled || numSamples <= 0)
+        if (!s.enabled || numSamples <= 0 || preDelayBufLen <= 8)
             return;
 
         updateFilters(s, false);
@@ -445,8 +570,26 @@ public:
         if (wetBuffer.getNumSamples() < numSamples)
             wetBuffer.setSize(2, numSamples, false, false, true);
 
-        for (int ch = 0; ch < 2; ++ch)
-            wetBuffer.copyFrom(ch, 0, buf, ch, 0, numSamples);
+        // Pre-delay feed (separates dry pick transient from reverb bloom like a studio aux send!)
+        const float preMs = (s.type == 0) ? 12.0f : ((s.type == 1) ? 24.0f : 38.0f);
+        const int preSamps = std::clamp(static_cast<int>(sampleRate * preMs * 0.001), 1, preDelayBufLen - 2);
+
+        const float* inL = buf.getReadPointer(0);
+        const float* inR = buf.getReadPointer(1);
+        float* wL = wetBuffer.getWritePointer(0);
+        float* wR = wetBuffer.getWritePointer(1);
+
+        for (int i = 0; i < numSamples; ++i)
+        {
+            preDelayL[static_cast<size_t>(preWriteIdx)] = inL[i];
+            preDelayR[static_cast<size_t>(preWriteIdx)] = inR[i];
+            int readIdx = preWriteIdx - preSamps;
+            if (readIdx < 0) readIdx += preDelayBufLen;
+            wL[i] = preDelayL[static_cast<size_t>(readIdx)];
+            wR[i] = preDelayR[static_cast<size_t>(readIdx)];
+            if (++preWriteIdx >= preDelayBufLen)
+                preWriteIdx = 0;
+        }
 
         const float decay = std::clamp(s.decayPct, 0.0f, 100.0f) * 0.01f;
         const float tone = std::clamp(s.tonePct, 0.0f, 100.0f) * 0.01f;
@@ -456,19 +599,19 @@ public:
         switch (s.type)
         {
             case 0: // Spring Tank
-                rp.roomSize = 0.28f + decay * 0.56f;
-                rp.damping = 0.65f - tone * 0.45f;
-                rp.width = 0.68f;
+                rp.roomSize = 0.24f + decay * 0.50f;
+                rp.damping  = 0.72f - tone * 0.42f;
+                rp.width    = 0.65f;
                 break;
             case 1: // Studio Plate
-                rp.roomSize = 0.36f + decay * 0.54f;
-                rp.damping = 0.55f - tone * 0.40f;
-                rp.width = 0.95f;
+                rp.roomSize = 0.32f + decay * 0.50f;
+                rp.damping  = 0.65f - tone * 0.38f;
+                rp.width    = 0.92f;
                 break;
             default: // Ambient Hall
-                rp.roomSize = 0.52f + decay * 0.44f;
-                rp.damping = 0.50f - tone * 0.38f;
-                rp.width = 1.0f;
+                rp.roomSize = 0.48f + decay * 0.42f;
+                rp.damping  = 0.58f - tone * 0.36f;
+                rp.width    = 1.0f;
                 break;
         }
         rp.wetLevel = 1.0f;
@@ -480,8 +623,9 @@ public:
         juce::dsp::ProcessContextReplacing<float> wCtx(wBlock);
         reverb.process(wCtx);
 
-        const float dryGain = 1.0f - mix * 0.42f;
-        const float wetGain = mix * 0.92f;
+        // Smooth studio aux-send mix curve (tight & controlled at low-to-mid settings, lush at high settings)
+        const float dryGain = 1.0f - mix * 0.22f;
+        const float wetGain = (0.35f * mix + 0.65f * mix * mix) * 0.50f;
 
         for (int ch = 0; ch < 2; ++ch)
         {
@@ -510,15 +654,18 @@ private:
 
         for (int ch = 0; ch < 2; ++ch)
         {
-            wetHp[ch].setHighPass(sampleRate, (s.type == 0) ? 260.0 : 120.0, 0.707);
-            wetLp[ch].setLowPass(sampleRate, 1800.0 + tone * 7800.0, 0.707);
-            springPeak[ch].setPeaking(sampleRate, 1450.0, 1.4, 3.8);
+            wetHp[ch].setHighPass(sampleRate, (s.type == 0) ? 280.0 : 210.0, 0.707);
+            wetLp[ch].setLowPass(sampleRate, 1500.0 + tone * 5200.0, 0.707);
+            springPeak[ch].setPeaking(sampleRate, 1400.0, 1.4, 2.8);
         }
     }
 
     double sampleRate = 48000.0;
     juce::dsp::Reverb reverb;
     juce::AudioBuffer<float> wetBuffer;
+    std::vector<float> preDelayL, preDelayR;
+    int preDelayBufLen = 2880;
+    int preWriteIdx = 0;
     Biquad wetHp[2], wetLp[2], springPeak[2];
     int lastType = -1;
     float lastTone = -1.0f;

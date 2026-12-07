@@ -101,7 +101,7 @@ void testAllAmpsAndCabs()
     const int numAmps = openrig::params::ampModels().size();
     const int numCabs = openrig::params::cabModels().size();
     std::cout << "[TEST] All " << numAmps << " amp models and all " << numCabs << " cab models..." << std::endl;
-    expect(numAmps == 11, "Expected exactly 11 amp models");
+    expect(numAmps == 12, "Expected exactly 12 amp models");
     expect(numCabs == 8, "Expected exactly 8 cab models");
     const double sr = 48000.0;
     openrig::dsp::TubeAmp amp;
@@ -284,6 +284,69 @@ void testOctaveFuzzAndOpticalVibe()
         diffEnergy += static_cast<double>(d) * static_cast<double>(d);
     }
     expect(std::sqrt(diffEnergy / 512.0) > 0.002, "Optical Vibe did not produce stereo swirl");
+}
+
+void testEv5149AndMicroPitch()
+{
+    std::cout << "[TEST] EV-5149 (5150 cold-clipper amp) and Micro (Eventide MicroPitch stereo detuner)..." << std::endl;
+    const double sr = 48000.0;
+
+    // EV-5149 (model 11): verify rich asymmetric 2nd + 3rd harmonics without runaway or fizz
+    openrig::dsp::TubeAmp amp;
+    amp.prepare(sr, 1024);
+    openrig::dsp::TubeAmp::Settings s;
+    s.enabled = true;
+    s.model = 11; // EV-5149
+    s.gain = 6.5f;
+    s.mid = 6.8f;
+    s.master = 7.2f;
+    s.bright = true;
+
+    std::vector<float> buf(1024);
+    for (int i = 0; i < 1024; ++i)
+        buf[static_cast<size_t>(i)] = 0.25f * static_cast<float>(std::sin(2.0 * openrig::dsp::kPi * 220.0 * i / sr));
+    amp.processMono(buf.data(), 1024, s);
+
+    double re2 = 0.0, im2 = 0.0, re3 = 0.0, im3 = 0.0;
+    for (int i = 256; i < 1024; ++i)
+    {
+        expect(std::isfinite(buf[static_cast<size_t>(i)]), "EV-5149 produced non-finite sample");
+        const double ph2 = 2.0 * openrig::dsp::kPi * 440.0 * i / sr;
+        const double ph3 = 2.0 * openrig::dsp::kPi * 660.0 * i / sr;
+        re2 += buf[static_cast<size_t>(i)] * std::cos(ph2);
+        im2 += buf[static_cast<size_t>(i)] * std::sin(ph2);
+        re3 += buf[static_cast<size_t>(i)] * std::cos(ph3);
+        im3 += buf[static_cast<size_t>(i)] * std::sin(ph3);
+    }
+    const double h2Mag = std::hypot(re2, im2) / 768.0;
+    const double h3Mag = std::hypot(re3, im3) / 768.0;
+    expect(h2Mag > 0.008 && h3Mag > 0.015, "EV-5149 cold-clipper did not generate expected even+odd harmonic blend");
+
+    // Micro (Eventide MicroPitch, type 5): verify wide stereo detune difference L != R & clean output
+    openrig::dsp::ModulationRack mod;
+    mod.prepare(sr, 512);
+    openrig::dsp::ModulationRack::Settings ms;
+    ms.enabled = true;
+    ms.type = 5; // Micro
+    ms.rateHz = 2.2f;
+    ms.depthPct = 42.0f;
+    ms.mixPct = 48.0f;
+
+    juce::AudioBuffer<float> stereo(2, 512);
+    double diffEnergy = 0.0;
+    for (int b = 0; b < 4; ++b)
+    {
+        fillGuitarPluck(stereo, sr, 220.0, 0.35f);
+        mod.processStereo(stereo, 512, ms);
+        assertFiniteBuffer(stereo, "Micro pitch detuner");
+        for (int i = 0; i < 512; ++i)
+        {
+            const float d = stereo.getSample(0, i) - stereo.getSample(1, i);
+            diffEnergy += static_cast<double>(d) * static_cast<double>(d);
+        }
+    }
+    expect(bufferRms(stereo) > 0.02f, "Micro produced near-silent output");
+    expect(std::sqrt(diffEnergy / (4.0 * 512.0)) > 0.01, "Micro did not create wide stereo L/R detune spread");
 }
 
 void testNeuralAmpModeler()
@@ -632,6 +695,7 @@ int main()
         testAutoWahAndRotary();
         testUnicornAnd1776();
         testOctaveFuzzAndOpticalVibe();
+        testEv5149AndMicroPitch();
         testNeuralAmpModeler();
         testUserPresetsFolderAndPrefix();
         testStateRoundTrip();

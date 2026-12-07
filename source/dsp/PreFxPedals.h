@@ -59,7 +59,7 @@ public:
         if (mode == 2) // Clean Boost with subtle JFET harmonic warmth
         {
             gainReductionDb = 0.0f;
-            const float boostGain = std::pow(10.0f, (sustain * 14.0f) / 20.0f);
+            const float boostGain = std::pow(10.0f, (sustain * 12.0f) / 20.0f);
             float y = x * boostGain;
             y = boostShelf.process(y);
             y = std::tanh(y * 0.55f) / 0.55f;
@@ -95,26 +95,22 @@ public:
 
         if (mode == 4) // 1776: Classic 1176-style FET Limiting Amplifier
         {
-            // Input drive simulates pushing the 1176 Input attenuator (4:1 -> 20:1 "all-buttons" punch)
             const float inputDrive = std::pow(10.0f, (sustain * 18.0f) / 20.0f);
             const float driven = x * inputDrive;
 
-            // Feedback-weighted detector (hybrid feed-forward + feedback for authentic FET grab)
             const float detIn = std::max(std::abs(driven), std::abs(fetFeedback) * 0.65f) + 1e-9f;
             const float cFast = (detIn > fetPeakEnv) ? fetFastAtt : fetFastRel;
             fetPeakEnv = cFast * fetPeakEnv + (1.0f - cFast) * detIn;
 
-            // Program-dependent release envelope tracks sustained energy
             const float cSlow = (detIn > fetSlowEnv) ? fetFastAtt : fetSlowRel;
             fetSlowEnv = cSlow * fetSlowEnv + (1.0f - cSlow) * detIn;
 
             const float envComb = 0.72f * fetPeakEnv + 0.28f * fetSlowEnv;
             const float envDb = 20.0f * std::log10(envComb);
 
-            // Fixed-threshold FET topology (-16 dBFS) with ratio scaling 4:1 -> 20:1 + soft knee
             constexpr float threshDb = -16.0f;
             constexpr float kneeDb = 6.0f;
-            const float ratio = 4.0f + sustain * sustain * 16.0f; // 4:1 up to 20:1 all-buttons
+            const float ratio = 4.0f + sustain * sustain * 16.0f;
             const float overDb = envDb - threshDb;
 
             float grDb = 0.0f;
@@ -136,13 +132,11 @@ public:
             float y = driven * grLin;
             fetFeedback = y;
 
-            // Subtle JFET + output transformer asymmetric harmonic color (stronger in all-buttons zone)
-            const float xfmrDrive = 0.35f + sustain * 0.95f;
-            y = (std::tanh((y * xfmrDrive) + 0.05f * sustain) - std::tanh(0.05f * sustain)) / xfmrDrive;
+            const float xfmrDrive = 0.35f + sustain * 0.90f;
+            y = (std::tanh((y * xfmrDrive) + 0.04f * sustain) - std::tanh(0.04f * sustain)) / xfmrDrive;
             y = fetDc.process(y);
             y = fetPresence.process(y);
 
-            // Compensate input push so level stays consistent across Sustain sweep
             const float autoMakeup = std::pow(10.0f, (-sustain * 4.5f + 2.0f) / 20.0f);
             return y * autoMakeup * outGain;
         }
@@ -166,7 +160,7 @@ public:
             grDb = (envDb - threshDb) * (1.0f - 1.0f / ratio);
 
         gainReductionDb = grDb;
-        const float makeupDb = sustain * ((mode == 0) ? 8.5f : 11.0f);
+        const float makeupDb = sustain * ((mode == 0) ? 8.0f : 10.0f);
         const float totalGain = std::pow(10.0f, (-grDb + makeupDb) / 20.0f) * outGain;
         return x * totalGain;
     }
@@ -193,7 +187,7 @@ private:
     DcBlocker fetDc;
 };
 
-// Slot 2:
+// Slot 2: 2x Oversampled Anti-Aliased Overdrive / Distortion / Fuzz Pedal
 // 0: Green OD
 // 1: Blues Drive
 // 2: Rodent Dist
@@ -205,12 +199,14 @@ public:
     void prepare(double sr) noexcept
     {
         sampleRate = std::max(1000.0, sr);
-        dcBlocker.prepare(sampleRate);
-        octDcBlocker.prepare(sampleRate);
+        const double osRate = sampleRate * 2.0;
+        dcBlocker.prepare(osRate);
+        octDcBlocker.prepare(osRate);
         cleanWarmth.reset();
         cleanWarmth.setPeaking(sampleRate, 420.0, 0.75, 1.8);
         octPreBand.reset();
-        octPreBand.setLowPass(sampleRate, 1650.0, 0.707);
+        octPreBand.setLowPass(osRate, 1650.0, 0.707);
+        aaDownLp.setLowPass(osRate, std::min(sampleRate * 0.42, 16500.0), 0.707);
         updateFilters(0, 55.0f, true);
         reset();
     }
@@ -222,8 +218,10 @@ public:
         postTone.reset();
         cleanWarmth.reset();
         octPreBand.reset();
+        aaDownLp.reset();
         dcBlocker.reset();
         octDcBlocker.reset();
+        prevIn = 0.0f;
     }
 
     void updateParameters(int type, float tonePct) noexcept
@@ -234,107 +232,110 @@ public:
     inline float processSample(float x, bool enabled, int type, float gainPct, float levelDb) noexcept
     {
         if (!enabled)
+        {
+            prevIn = x;
             return x;
+        }
 
         const float g = std::clamp(gainPct, 0.0f, 100.0f) * 0.01f;
         const float outGain = std::pow(10.0f, levelDb / 20.0f);
 
-        if (type == 4) // Unicorn: Centaur-style dual-gang clean boost + germanium hard-clipped overdrive
+        // 2x oversampled clipping core (prevents aliased fuzz/distortion hash before the amp!)
+        const float s0 = 0.5f * (prevIn + x);
+        const float s1 = x;
+        prevIn = x;
+
+        float y0 = 0.0f;
+        float y1 = 0.0f;
+        if (type == 4) // Unicorn: Centaur dual-path clean + germanium clip
         {
-            // Buffered clean path (tapers gracefully as Gain increases, preserving pick transient clarity)
-            const float cleanMix = (1.0f - 0.68f * g) * (1.15f + 0.55f * (1.0f - g));
-            const float cleanPath = cleanWarmth.process(x) * cleanMix;
-
-            // High-headroom (+18V charge-pump) dirty path: 380 Hz HP + 1.05 kHz upper-mid focus -> germanium diodes
-            float d = preHp.process(x);
-            d = preMid.process(d);
-            const float drive = 1.4f + g * g * 28.0f + g * 8.0f;
-            const float pushed = d * drive;
-
-            // Asymmetric germanium diode clipping (0.35V soft knee into crisp harmonic ceiling)
-            const float pos = std::tanh(pushed * 1.05f) * 0.72f + 0.28f * std::clamp(pushed * 0.75f, -0.95f, 0.95f);
-            const float neg = std::tanh(pushed * 0.92f) * 0.76f + 0.24f * std::clamp(pushed * 0.70f, -0.95f, 0.95f);
-            const float clipped = (pushed >= 0.0f) ? pos : neg;
-            const float dirtyMix = 0.22f + 0.95f * g;
-
-            // Sum clean + clipped paths into active Baxandall treble shelf
-            float summed = dcBlocker.process(cleanPath + clipped * dirtyMix * 0.72f);
-            summed = postTone.process(summed);
-            // Gentle 18V charge-pump headroom ceiling
+            const float cleanPath = cleanWarmth.process(x) * ((1.0f - 0.65f * g) * (1.12f + 0.48f * (1.0f - g)));
+            const float d0 = processCore(s0, type, g);
+            const float d1 = processCore(s1, type, g);
+            const float dirty = (aaDownLp.process(d0), aaDownLp.process(d1));
+            const float dirtyMix = 0.20f + 0.88f * g;
+            float summed = postTone.process(cleanPath + dirty * dirtyMix * 0.70f);
             summed = std::tanh(summed * 0.62f) / 0.62f;
             return summed * outGain;
         }
 
-        if (type == 5) // Octave Fuzz: Octavia full-wave octave-up + touch-sensitive Fuzz Face
-        {
-            // Touch-sensitive Fuzz Face core (cleans up dynamically when guitar volume is rolled back)
-            float f = preHp.process(x);
-            f = preMid.process(f);
-            const float fuzzDrive = 2.8f + g * 58.0f;
-            const float ffRaw = f * fuzzDrive;
-            const float ffClipped = (ffRaw >= 0.0f)
-                ? std::tanh(ffRaw * 1.15f)
-                : (std::tanh(ffRaw * 0.88f) * 0.92f);
+        y0 = aaDownLp.process(processCore(s0, type, g));
+        y1 = aaDownLp.process(processCore(s1, type, g));
+        const float toned = postTone.process(y1);
+        return toned * outGain;
+    }
 
-            // Octavia full-wave rectifier path (pre-filtered for singing upper-fret octave-up harmonic!)
-            const float octIn = octPreBand.process(f) * (2.2f + g * 24.0f);
-            const float rectified = octDcBlocker.process(std::abs(std::tanh(octIn)));
-            const float octaveMix = 0.28f + 0.52f * g;
-
-            float combined = dcBlocker.process(ffClipped * 0.72f + rectified * octaveMix * 0.85f);
-            combined = postTone.process(combined);
-            return combined * 0.82f * outGain;
-        }
-
+private:
+    inline float processCore(float x, int type, float g) noexcept
+    {
         float s = preHp.process(x);
         s = preMid.process(s);
 
         float shaped = 0.0f;
         switch (type)
         {
-            case 0: // Green OD: mid-focused symmetric soft diode clipping + dry blend
+            case 0: // Green OD: smooth soft-diode TS808 overdrive + clean blend
             {
-                const float drive = 1.5f + g * 26.0f;
-                const float clipped = std::tanh(s * drive) * 0.85f;
-                shaped = 0.78f * clipped + 0.22f * s;
+                const float drive = 1.4f + g * 16.0f;
+                const float clipped = std::tanh(s * drive) * 0.84f;
+                shaped = 0.74f * clipped + 0.26f * s;
                 break;
             }
-            case 1: // Blues Drive: transparent asymmetric warm breakup
+            case 1: // Blues Drive: warm transparent asymmetric breakup
             {
-                const float drive = 1.2f + g * 18.0f;
-                const float d = s * drive + 0.12f * g;
+                const float drive = 1.2f + g * 12.0f;
+                const float d = s * drive + 0.10f * g;
                 shaped = (d >= 0.0f)
-                    ? std::tanh(d * 0.9f)
-                    : (std::tanh(d * 1.18f) * 0.88f);
-                shaped *= 0.85f;
+                    ? std::tanh(d * 0.88f)
+                    : (std::tanh(d * 1.14f) * 0.88f);
+                shaped *= 0.84f;
                 break;
             }
-            case 2: // Rodent Distortion: aggressive hard clip with slew warmth
+            case 2: // Rodent Distortion: smooth-knee slew-limited hard clip (thick, never fizzy)
             {
-                const float drive = 3.0f + g * 55.0f;
+                const float drive = 2.4f + g * 28.0f;
                 const float d = s * drive;
-                const float hard = std::clamp(d, -1.0f, 1.0f);
-                shaped = 0.65f * hard + 0.35f * std::tanh(d * 0.7f);
-                shaped *= 0.72f;
+                shaped = std::tanh(d * 1.15f) * 0.72f + (d / (1.0f + std::abs(d))) * 0.28f;
+                shaped *= 0.76f;
                 break;
             }
-            default: // Vintage Fuzz: germanium-style wooly bias + octave harmonics
+            case 3: // Vintage Fuzz: germanium-style wooly warm sustain
             {
-                const float drive = 4.0f + g * 75.0f;
+                const float drive = 3.2f + g * 38.0f;
                 const float d = s * drive;
-                const float biased = d + 0.28f * std::abs(d) * g;
-                shaped = std::tanh(biased) - 0.14f * std::tanh(biased * 2.2f);
-                shaped *= 0.75f;
+                const float biased = d + 0.24f * std::abs(d) * g;
+                shaped = std::tanh(biased * 0.92f) - 0.10f * std::tanh(biased * 1.8f);
+                shaped *= 0.78f;
+                break;
+            }
+            case 4: // Unicorn dirty path (germanium diodes)
+            {
+                const float drive = 1.4f + g * g * 20.0f + g * 6.0f;
+                const float pushed = s * drive;
+                const float pos = std::tanh(pushed * 1.02f) * 0.78f + 0.22f * (pushed / (1.0f + std::abs(pushed)));
+                const float neg = std::tanh(pushed * 0.90f) * 0.80f + 0.20f * (pushed / (1.0f + std::abs(pushed)));
+                shaped = (pushed >= 0.0f) ? pos : neg;
+                break;
+            }
+            default: // 5: Octave Fuzz (Octavia full-wave octave-up + touch-sensitive Fuzz Face)
+            {
+                const float fuzzDrive = 2.4f + g * 32.0f;
+                const float ffRaw = s * fuzzDrive;
+                const float ffClipped = (ffRaw >= 0.0f)
+                    ? std::tanh(ffRaw * 1.10f)
+                    : (std::tanh(ffRaw * 0.88f) * 0.92f);
+
+                const float octIn = octPreBand.process(s) * (2.0f + g * 18.0f);
+                const float rectified = octDcBlocker.process(std::abs(std::tanh(octIn)));
+                const float octaveMix = 0.26f + 0.48f * g;
+                shaped = (ffClipped * 0.74f + rectified * octaveMix * 0.82f) * 0.82f;
                 break;
             }
         }
 
-        shaped = dcBlocker.process(shaped);
-        shaped = postTone.process(shaped);
-        return shaped * outGain;
+        return dcBlocker.process(shaped);
     }
 
-private:
     void updateFilters(int type, float tonePct, bool force) noexcept
     {
         if (!force && type == lastType && std::abs(tonePct - lastTone) < 0.1f)
@@ -342,39 +343,40 @@ private:
 
         lastType = type;
         lastTone = tonePct;
+        const double osRate = sampleRate * 2.0;
         const float t = std::clamp(tonePct, 0.0f, 100.0f) * 0.01f;
 
         switch (type)
         {
             case 0: // Green OD
-                preHp.setHighPass(sampleRate, 320.0, 0.707);
-                preMid.setPeaking(sampleRate, 720.0, 0.85, 5.5);
-                postTone.setLowPass(sampleRate, 1400.0 + t * 5200.0, 0.72);
+                preHp.setHighPass(osRate, 320.0, 0.707);
+                preMid.setPeaking(osRate, 720.0, 0.85, 5.0);
+                postTone.setLowPass(sampleRate, 1400.0 + t * 4400.0, 0.72);
                 break;
             case 1: // Blues Drive
-                preHp.setHighPass(sampleRate, 110.0, 0.707);
-                preMid.setPeaking(sampleRate, 950.0, 0.7, 2.0);
-                postTone.setHighShelf(sampleRate, 1800.0, 0.75, (t - 0.5f) * 10.0f);
+                preHp.setHighPass(osRate, 110.0, 0.707);
+                preMid.setPeaking(osRate, 920.0, 0.7, 1.8);
+                postTone.setHighShelf(sampleRate, 1800.0, 0.75, (t - 0.5f) * 9.0f);
                 break;
             case 2: // Rodent Distortion
-                preHp.setHighPass(sampleRate, 180.0, 0.707);
-                preMid.setPeaking(sampleRate, 1100.0, 0.9, 4.0);
-                postTone.setLowPass(sampleRate, 1100.0 + t * 6500.0, 0.85);
+                preHp.setHighPass(osRate, 180.0, 0.707);
+                preMid.setPeaking(osRate, 1050.0, 0.9, 3.6);
+                postTone.setLowPass(sampleRate, 1150.0 + t * 4800.0, 0.80);
                 break;
             case 3: // Vintage Fuzz
-                preHp.setHighPass(sampleRate, 75.0, 0.707);
-                preMid.setPeaking(sampleRate, 420.0, 0.75, 3.5);
-                postTone.setLowPass(sampleRate, 950.0 + t * 4800.0, 0.75);
+                preHp.setHighPass(osRate, 75.0, 0.707);
+                preMid.setPeaking(osRate, 420.0, 0.75, 3.2);
+                postTone.setLowPass(sampleRate, 950.0 + t * 3800.0, 0.75);
                 break;
             case 4: // Unicorn (Centaur-style upper-mid push + active 2.2 kHz treble shelf)
-                preHp.setHighPass(sampleRate, 380.0, 0.707);
-                preMid.setPeaking(sampleRate, 1050.0, 0.95, 6.0);
-                postTone.setHighShelf(sampleRate, 2200.0, 0.72, (t - 0.45f) * 14.0f);
+                preHp.setHighPass(osRate, 380.0, 0.707);
+                preMid.setPeaking(osRate, 1050.0, 0.95, 5.5);
+                postTone.setHighShelf(sampleRate, 2200.0, 0.72, (t - 0.45f) * 12.0f);
                 break;
-            default: // 5: Octave Fuzz (vocal upper-midrange Hendrix octave fuzz voicing)
-                preHp.setHighPass(sampleRate, 95.0, 0.707);
-                preMid.setPeaking(sampleRate, 880.0, 0.85, 4.2);
-                postTone.setLowPass(sampleRate, 1600.0 + t * 5600.0, 0.75);
+            default: // 5: Octave Fuzz
+                preHp.setHighPass(osRate, 95.0, 0.707);
+                preMid.setPeaking(osRate, 880.0, 0.85, 3.8);
+                postTone.setLowPass(sampleRate, 1500.0 + t * 4400.0, 0.75);
                 break;
         }
     }
@@ -382,11 +384,13 @@ private:
     double sampleRate = 48000.0;
     int lastType = -1;
     float lastTone = -1.0f;
+    float prevIn = 0.0f;
     Biquad preHp;
     Biquad preMid;
     Biquad postTone;
     Biquad cleanWarmth;
     Biquad octPreBand;
+    Biquad aaDownLp;
     DcBlocker dcBlocker;
     DcBlocker octDcBlocker;
 };

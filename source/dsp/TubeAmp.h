@@ -7,23 +7,100 @@
 
 namespace openrig::dsp {
 
-// 11 distinct clean-room guitar amp voicings running at 4x oversampling:
-// 0: Blackface Clean    (scooped mid, shimmering American clean/breakup)
-// 1: Showstage Clean    (massive ultra-clean pedal-platform headroom)
-// 2: Tweed Deluxe       (raw mid-forward woody crunch, lush rectifier sag)
-// 3: British Chime      (EL84 Class-A sparkle and chime)
-// 4: Boutique ODS       (smooth singing mid-rich fusion/blues overdrive)
-// 5: Plexi Super Lead   (classic British 100W rock crunch & lead)
-// 6: Hot-Rod 80s Lead   (modded 80s British high-mid crunch & liquid lead)
-// 7: Modern High-Gain   (cascaded 4-stage aggressive rock/metal roar)
-// 8: Tight Metal 100    (razor-tight sub-bass, surgical high-gain bite)
-// 9: Studio Console DI  (clean warm transformer preamp with console EQ)
-// 10: Prophesy EL34     (rack-preamp thrash clarity into cranked EL34 100/100 power amp)
+// Circuit-inspired 12AX7 triode gain stage with:
+// - Smooth asymmetric vacuum-tube saturation (warm 2nd + 3rd harmonics, zero harsh piecewise kinks)
+// - Dynamic grid-conduction bias shift (models coupling capacitor charging on loud transients)
+// - Inter-stage coupling high-pass filter (keeps low-end tight and mud-free)
+// - Miller-effect capacitance low-pass filter (tames ultrasonic fizz between cascaded stages!)
+struct TriodeStage {
+    Biquad couplingHp;
+    Biquad millerLp;
+    DcBlocker dc;
+    float gridEnv = 0.0f;
+    float gridAtt = 0.99f;
+    float gridRel = 0.999f;
+
+    void prepare(double osRate) noexcept
+    {
+        dc.prepare(osRate);
+        gridAtt = static_cast<float>(std::exp(-1.0 / (osRate * 0.0025)));
+        gridRel = static_cast<float>(std::exp(-1.0 / (osRate * 0.055)));
+        reset();
+    }
+
+    void configure(double osRate, double hpFreq, double millerFreq) noexcept
+    {
+        couplingHp.setHighPass(osRate, hpFreq, 0.707);
+        millerLp.setLowPass(osRate, millerFreq, 0.68);
+    }
+
+    void reset() noexcept
+    {
+        couplingHp.reset();
+        millerLp.reset();
+        dc.reset();
+        gridEnv = 0.0f;
+    }
+
+    inline float process(float x, float drive, float staticBias, float gridShiftAmt, bool coldClipper = false) noexcept
+    {
+        float s = couplingHp.process(x) * drive;
+
+        // Track positive grid-conduction current (dynamically shifts bias slightly negative on hard pick attacks)
+        const float posPeak = std::max(0.0f, s - 0.35f);
+        const float c = (posPeak > gridEnv) ? gridAtt : gridRel;
+        gridEnv = c * gridEnv + (1.0f - c) * posPeak;
+        const float dynBias = staticBias - gridEnv * gridShiftAmt;
+
+        float y = 0.0f;
+        if (coldClipper)
+        {
+            // Authentic 5150 / SLO 39k-ohm cathode-resistor cold-clipper stage:
+            // Biased close to cutoff so negative excursion clips gently & early while positive swings open,
+            // creating rich even-order harmonic grind and percussive pick snap without harsh fizz.
+            const float v = s + dynBias;
+            const float pos = std::tanh(v * 0.72f) * 1.12f;
+            const float neg = (v < 0.0f) ? (std::tanh(v * 1.65f) * 0.56f) : pos;
+            const float zOff = (staticBias >= 0.0f)
+                ? (std::tanh(staticBias * 0.72f) * 1.12f)
+                : (std::tanh(staticBias * 1.65f) * 0.56f);
+            y = ((v >= 0.0f) ? pos : neg) - zOff;
+        }
+        else
+        {
+            // Smooth 12AX7 common-cathode asymmetric soft saturation (continuous C1 knee)
+            const float v = s + dynBias;
+            const float pos = std::tanh(v * 0.86f);
+            const float neg = std::tanh(v * 1.12f) * 0.88f;
+            const float zOff = (staticBias >= 0.0f)
+                ? std::tanh(staticBias * 0.86f)
+                : (std::tanh(staticBias * 1.12f) * 0.88f);
+            y = ((v >= 0.0f) ? pos : neg) - zOff;
+        }
+
+        y = dc.process(y);
+        return millerLp.process(y);
+    }
+};
+
+// 12 studio-voiced clean-room guitar amplifiers running at 4x oversampling:
+//  0: Blackface Clean    ('65 Deluxe-style shimmering scooped American clean/breakup)
+//  1: Showstage Clean    ('64 Twin/Showman ultra-high-headroom pedal platform)
+//  2: Tweed Deluxe       ('55 woody mid-forward crunch, lush tube rectifier sag)
+//  3: British Chime      ('63 AC30 Class-A EL84 sparkle & chime)
+//  4: Boutique ODS       ('82 Dumble-style velvety singing midrange overdrive)
+//  5: Plexi Super Lead   ('68 100W EL34 classic British rock roar)
+//  6: Hot-Rod 80s Lead   (modded 80s JCM800 tight crunch & singing lead)
+//  7: Modern High-Gain   (90s Dual-Rectifier massive low-end & thick saturation)
+//  8: Tight Metal 100    (surgical modern metal/djent precision)
+//  9: Studio Console DI  (clean warm transformer console preamp)
+// 10: Prophesy EL34      (rack-preamp thrash articulation -> cranked EL34 100/100)
+// 11: EV-5149            (EVH 5150-style 4-stage preamp w/ 39k cold clipper + 6L6 Resonance/Presence)
 class TubeAmp {
 public:
     struct Settings {
         bool enabled = true;
-        int model = 0;         // 0..10
+        int model = 0;         // 0..11
         float gain = 4.2f;     // 0..10
         float bass = 5.0f;     // 0..10
         float mid = 5.0f;      // 0..10
@@ -45,14 +122,14 @@ public:
 
         monoBuffer.setSize(1, std::max(1, maxBlockSize));
 
-        dcStage1.prepare(oversampledRate);
-        dcStage2.prepare(oversampledRate);
+        for (auto& st : stages)
+            st.prepare(oversampledRate);
         dcPower.prepare(oversampledRate);
 
-        sagAttack = static_cast<float>(std::exp(-1.0 / (oversampledRate * 0.012)));
-        sagRelease = static_cast<float>(std::exp(-1.0 / (oversampledRate * 0.140)));
+        sagAttack = static_cast<float>(std::exp(-1.0 / (oversampledRate * 0.014)));
+        sagRelease = static_cast<float>(std::exp(-1.0 / (oversampledRate * 0.165)));
 
-        updateToneStack(Settings{}, true);
+        updateVoicing(Settings{}, true);
         reset();
     }
 
@@ -60,16 +137,16 @@ public:
     {
         oversampling.reset();
         inHp.reset();
+        inLp.reset();
         brightFilter.reset();
-        interStageHp.reset();
-        interStageLp.reset();
+        for (auto& st : stages)
+            st.reset();
         bassFilter.reset();
         midFilter.reset();
         trebleFilter.reset();
+        speakerResonance.reset();
         presenceFilter.reset();
         outTransformerLp.reset();
-        dcStage1.reset();
-        dcStage2.reset();
         dcPower.reset();
         sagEnv = 0.0f;
     }
@@ -84,7 +161,7 @@ public:
         if (!s.enabled || numSamples <= 0)
             return;
 
-        updateToneStack(s, false);
+        updateVoicing(s, false);
 
         if (monoBuffer.getNumSamples() < numSamples)
             monoBuffer.setSize(1, numSamples, false, false, true);
@@ -99,115 +176,155 @@ public:
 
         const float gNorm = std::clamp(s.gain, 0.0f, 10.0f) * 0.1f;
         const float mNorm = std::clamp(s.master, 0.0f, 10.0f) * 0.1f;
+        // Musical logarithmic/audio-taper gain curve (smooth clean-to-mean sweep, never instant square-wave)
+        const float gCurve = 0.15f + 0.85f * (0.45f * gNorm + 0.55f * gNorm * gNorm);
 
-        float stage1Drive = 1.4f;
-        float stage2Drive = 1.2f;
-        float stage3Drive = 0.0f;
-        float bias1 = 0.08f;
-        float bias2 = -0.06f;
-        float powerDrive = 1.2f;
-        float sagAmount = 0.12f;
-        float outputComp = 0.9f;
+        // Per-amp gain staging (carefully calibrated inter-stage attenuation -> lush tube bloom, ZERO chainsaw fizz!)
+        int numStages = 2;
+        float d1 = 1.6f, d2 = 1.4f, d3 = 0.0f, d4 = 0.0f;
+        float b1 = 0.08f, b2 = -0.06f, b3 = 0.07f, b4 = -0.05f;
+        float gridShift = 0.16f;
+        bool stage3ColdClipper = false;
+        float powerDrive = 1.15f;
+        float sagAmount = 0.14f;
+        float outputComp = 0.90f;
         bool isDirectConsole = false;
 
         switch (s.model)
         {
             case 0: // Blackface Clean
-                stage1Drive = 1.1f + gNorm * 3.8f;
-                stage2Drive = 1.0f + gNorm * 2.2f;
-                bias1 = 0.06f; bias2 = -0.04f;
-                powerDrive = 0.9f + mNorm * 1.8f;
-                sagAmount = 0.10f; outputComp = 0.95f;
+                numStages = 2;
+                d1 = 1.15f + gCurve * 2.4f;
+                d2 = 0.95f + gCurve * 1.45f;
+                b1 = 0.06f; b2 = -0.04f; gridShift = 0.10f;
+                powerDrive = 0.85f + mNorm * 1.25f;
+                sagAmount = 0.12f; outputComp = 0.96f;
                 break;
-            case 1: // Showstage Clean (ultra high headroom Twin/Showman)
-                stage1Drive = 0.85f + gNorm * 2.2f;
-                stage2Drive = 0.85f + gNorm * 1.4f;
-                bias1 = 0.03f; bias2 = -0.02f;
-                powerDrive = 0.75f + mNorm * 1.2f;
-                sagAmount = 0.04f; outputComp = 1.02f;
+
+            case 1: // Showstage Clean (ultra-clean Twin/Showman headroom)
+                numStages = 2;
+                d1 = 0.95f + gCurve * 1.65f;
+                d2 = 0.85f + gCurve * 0.95f;
+                b1 = 0.03f; b2 = -0.02f; gridShift = 0.05f;
+                powerDrive = 0.72f + mNorm * 0.95f;
+                sagAmount = 0.05f; outputComp = 1.02f;
                 break;
-            case 2: // Tweed Deluxe
-                stage1Drive = 1.5f + gNorm * 6.8f;
-                stage2Drive = 1.3f + gNorm * 4.2f;
-                bias1 = 0.15f; bias2 = -0.11f;
-                powerDrive = 1.1f + mNorm * 3.0f;
-                sagAmount = 0.28f; outputComp = 0.88f;
-                break;
-            case 3: // British Chime
-                stage1Drive = 1.3f + gNorm * 5.2f;
-                stage2Drive = 1.2f + gNorm * 3.4f;
-                bias1 = 0.10f; bias2 = -0.08f;
-                powerDrive = 1.0f + mNorm * 2.5f;
-                sagAmount = 0.16f; outputComp = 0.90f;
-                break;
-            case 4: // Boutique ODS (smooth singing midrange overdrive)
-                stage1Drive = 1.6f + gNorm * 8.0f;
-                stage2Drive = 1.5f + gNorm * 6.4f;
-                stage3Drive = 0.6f + gNorm * 2.8f;
-                bias1 = 0.09f; bias2 = -0.07f;
+
+            case 2: // Tweed Deluxe (woody saggy 5E3 breakup)
+                numStages = 2;
+                d1 = 1.55f + gCurve * 4.2f;
+                d2 = 1.25f + gCurve * 2.8f;
+                b1 = 0.14f; b2 = -0.10f; gridShift = 0.24f;
                 powerDrive = 1.05f + mNorm * 2.1f;
-                sagAmount = 0.14f; outputComp = 0.86f;
+                sagAmount = 0.30f; outputComp = 0.90f;
                 break;
-            case 5: // Plexi Super Lead
-                stage1Drive = 2.0f + gNorm * 9.5f;
-                stage2Drive = 1.6f + gNorm * 6.8f;
-                stage3Drive = 0.8f + gNorm * 2.2f;
-                bias1 = 0.15f; bias2 = -0.12f;
-                powerDrive = 1.3f + mNorm * 3.2f;
-                sagAmount = 0.18f; outputComp = 0.82f;
+
+            case 3: // British Chime (Class-A EL84 sparkle)
+                numStages = 2;
+                d1 = 1.35f + gCurve * 3.4f;
+                d2 = 1.15f + gCurve * 2.2f;
+                b1 = 0.10f; b2 = -0.07f; gridShift = 0.18f;
+                powerDrive = 0.95f + mNorm * 1.85f;
+                sagAmount = 0.18f; outputComp = 0.92f;
                 break;
-            case 6: // Hot-Rod 80s Lead (modded JCM800 / searing upper-mid crunch)
-                stage1Drive = 2.3f + gNorm * 11.4f;
-                stage2Drive = 2.0f + gNorm * 8.8f;
-                stage3Drive = 1.1f + gNorm * 4.4f;
-                bias1 = 0.14f; bias2 = -0.12f;
-                powerDrive = 1.25f + mNorm * 2.6f;
-                sagAmount = 0.12f; outputComp = 0.80f;
+
+            case 4: // Boutique ODS (creamy singing Dumble-style overdrive)
+                numStages = 3;
+                d1 = 1.45f + gCurve * 3.8f;
+                d2 = 1.15f + gCurve * 2.5f;
+                d3 = 1.05f + gCurve * 1.9f;
+                b1 = 0.09f; b2 = -0.07f; b3 = 0.06f; gridShift = 0.20f;
+                powerDrive = 0.95f + mNorm * 1.55f;
+                sagAmount = 0.15f; outputComp = 0.88f;
                 break;
-            case 7: // Modern High-Gain (massive 90s dual-recto roar)
-                stage1Drive = 2.6f + gNorm * 13.5f;
-                stage2Drive = 2.2f + gNorm * 10.5f;
-                stage3Drive = 1.4f + gNorm * 6.2f;
-                bias1 = 0.18f; bias2 = -0.16f;
-                powerDrive = 1.2f + mNorm * 2.4f;
-                sagAmount = 0.09f; outputComp = 0.78f;
+
+            case 5: // Plexi Super Lead (100W EL34 open rock crunch)
+                numStages = 3;
+                d1 = 1.65f + gCurve * 4.4f;
+                d2 = 1.25f + gCurve * 2.6f;
+                d3 = 1.05f + gCurve * 1.6f;
+                b1 = 0.12f; b2 = -0.09f; b3 = 0.08f; gridShift = 0.22f;
+                powerDrive = 1.15f + mNorm * 2.25f;
+                sagAmount = 0.19f; outputComp = 0.86f;
                 break;
-            case 8: // Tight Metal 100 (razor-tight modern metal/djent)
-                stage1Drive = 3.0f + gNorm * 15.5f;
-                stage2Drive = 2.5f + gNorm * 12.0f;
-                stage3Drive = 1.8f + gNorm * 7.8f;
-                bias1 = 0.16f; bias2 = -0.14f;
-                powerDrive = 1.15f + mNorm * 2.0f;
-                sagAmount = 0.04f; outputComp = 0.76f;
+
+            case 6: // Hot-Rod 80s Lead (modded JCM800 tight rock & shred)
+                numStages = 3;
+                d1 = 1.95f + gCurve * 5.2f;
+                d2 = 1.45f + gCurve * 3.2f;
+                d3 = 1.20f + gCurve * 2.3f;
+                b1 = 0.13f; b2 = -0.10f; b3 = 0.09f; gridShift = 0.20f;
+                powerDrive = 1.10f + mNorm * 1.85f;
+                sagAmount = 0.12f; outputComp = 0.84f;
                 break;
-            case 9: // Studio Console DI (clean transformer preamp)
+
+            case 7: // Modern High-Gain (90s Dual-Rectifier thick roaring metal)
+                numStages = 4;
+                d1 = 2.05f + gCurve * 5.4f;
+                d2 = 1.45f + gCurve * 3.1f;
+                d3 = 1.20f + gCurve * 2.2f;
+                d4 = 1.10f + gCurve * 1.65f;
+                b1 = 0.12f; b2 = -0.10f; b3 = 0.14f; b4 = -0.08f; gridShift = 0.18f;
+                powerDrive = 1.05f + mNorm * 1.55f;
+                sagAmount = 0.10f; outputComp = 0.82f;
+                break;
+
+            case 8: // Tight Metal 100 (surgical modern high-gain/djent)
+                numStages = 4;
+                d1 = 2.20f + gCurve * 5.8f;
+                d2 = 1.50f + gCurve * 3.2f;
+                d3 = 1.25f + gCurve * 2.3f;
+                d4 = 1.10f + gCurve * 1.75f;
+                b1 = 0.10f; b2 = -0.09f; b3 = 0.12f; b4 = -0.07f; gridShift = 0.14f;
+                powerDrive = 1.00f + mNorm * 1.35f;
+                sagAmount = 0.05f; outputComp = 0.80f;
+                break;
+
+            case 9: // Studio Console DI
                 isDirectConsole = true;
-                stage1Drive = 0.75f + gNorm * 2.4f;
-                powerDrive = 0.8f + mNorm * 0.9f;
-                outputComp = 1.0f;
+                d1 = 0.80f + gNorm * 1.8f;
+                powerDrive = 0.80f + mNorm * 0.80f;
+                outputComp = 1.00f;
                 break;
-            default: // 10: Prophesy EL34 (razor-articulate rack preamp -> cranked EL34 100/100 power amp)
-                stage1Drive = 2.5f + gNorm * 11.8f;
-                stage2Drive = 2.1f + gNorm * 9.2f;
-                stage3Drive = 1.2f + gNorm * 4.8f;
-                bias1 = 0.11f; bias2 = -0.09f;
-                powerDrive = 1.38f + mNorm * 3.1f; // assertive EL34 push-pull harmonic bark
-                sagAmount = 0.06f; outputComp = 0.79f;
+
+            case 10: // Prophesy EL34 (tight rack preamp -> cranked EL34 100/100)
+                numStages = 4;
+                d1 = 2.00f + gCurve * 5.2f;
+                d2 = 1.45f + gCurve * 3.0f;
+                d3 = 1.15f + gCurve * 2.1f;
+                d4 = 1.05f + gCurve * 1.55f;
+                b1 = 0.09f; b2 = -0.08f; b3 = 0.09f; b4 = -0.06f; gridShift = 0.13f;
+                powerDrive = 1.22f + mNorm * 2.15f; // assertive EL34 push-pull harmonic bark
+                sagAmount = 0.07f; outputComp = 0.83f;
+                break;
+
+            default: // 11: EV-5149 (EVH 5150-style 4-stage w/ authentic 39k cold clipper + 6L6 Resonance/Presence)
+                numStages = 4;
+                d1 = 1.95f + gCurve * 5.4f;
+                d2 = 1.50f + gCurve * 3.4f;
+                d3 = 1.35f + gCurve * 2.4f; // 39k cold clipper stage!
+                d4 = 1.15f + gCurve * 1.85f;
+                b1 = 0.10f; b2 = -0.08f; b3 = -0.34f; b4 = 0.08f; // V2A cold-biased near cutoff!
+                gridShift = 0.22f;
+                stage3ColdClipper = true;
+                powerDrive = 1.15f + mNorm * 1.85f; // warm muscular 6L6GC power section
+                sagAmount = 0.13f; outputComp = 0.84f;
                 break;
         }
 
-        const float masterMakeup = 0.25f + 0.95f * mNorm;
+        const float masterMakeup = 0.28f + 0.88f * mNorm;
 
         for (int i = 0; i < osSamples; ++i)
         {
             float x = osData[i];
             x = inHp.process(x);
+            x = inLp.process(x);
             if (s.bright)
                 x = brightFilter.process(x);
 
             if (isDirectConsole)
             {
-                x = std::tanh(x * stage1Drive * 0.65f) / 0.65f;
+                x = std::tanh(x * d1 * 0.65f) / 0.65f;
                 x = bassFilter.process(x);
                 x = midFilter.process(x);
                 x = trebleFilter.process(x);
@@ -217,37 +334,32 @@ public:
                 continue;
             }
 
-            // Triode Stage 1
-            x = triodeShape(x * stage1Drive, bias1);
-            x = dcStage1.process(x);
-            x = interStageHp.process(x);
-            x = interStageLp.process(x);
+            // Cascaded 12AX7 preamp stages with Miller LPF + inter-stage attenuation
+            x = stages[0].process(x, d1, b1, gridShift, false);
+            x = stages[1].process(x * 0.68f, d2, b2, gridShift, false);
+            if (numStages >= 3)
+                x = stages[2].process(x * 0.62f, d3, b3, gridShift, stage3ColdClipper);
+            if (numStages >= 4)
+                x = stages[3].process(x * 0.64f, d4, b4, gridShift * 0.85f, false);
 
-            // Triode Stage 2
-            x = triodeShape(x * stage2Drive, bias2);
-            x = dcStage2.process(x);
-
-            // Cascaded Stage 3 (ODS, Plexi, Hot-Rod 80s, Modern High-Gain, Tight Metal)
-            if (stage3Drive > 0.01f)
-                x = triodeShape(x * stage3Drive, (s.model == 4) ? 0.06f : 0.11f);
-
-            // Tone stack
+            // Passive-voiced Amp Tone Stack
             x = bassFilter.process(x);
             x = midFilter.process(x);
             x = trebleFilter.process(x);
 
-            // Power amp sag envelope
+            // Power amp B+ rectifier sag envelope
             const float absX = std::abs(x);
             const float c = (absX > sagEnv) ? sagAttack : sagRelease;
             sagEnv = c * sagEnv + (1.0f - c) * absX;
-            const float sagMod = 1.0f / (1.0f + sagEnv * sagAmount * 2.2f);
+            const float sagMod = 1.0f / (1.0f + sagEnv * sagAmount * 1.9f);
 
-            // Push-pull power stage
+            // Push-pull power tube stage (smooth warm odd-harmonic compression)
             const float pIn = x * powerDrive * sagMod;
-            x = std::tanh(pIn) * 0.85f + 0.15f * std::atan(pIn * 1.4f) * (2.0f / 3.14159265f);
+            x = std::tanh(pIn * 0.88f) * 0.86f + 0.14f * (pIn / (1.0f + std::abs(pIn)));
             x = dcPower.process(x);
 
-            // Negative-feedback Presence + Output transformer rolloff
+            // Power-amp negative feedback: Speaker Cabinet Resonance thump + Presence + Output Transformer rolloff
+            x = speakerResonance.process(x);
             x = presenceFilter.process(x);
             x = outTransformerLp.process(x);
 
@@ -259,16 +371,7 @@ public:
     }
 
 private:
-    static inline float triodeShape(float x, float bias) noexcept
-    {
-        const float shifted = x + bias;
-        const float pos = std::tanh(shifted * 0.92f);
-        const float neg = std::tanh(shifted * 1.18f) * 0.88f;
-        const float zeroOffset = std::tanh(bias * 0.92f);
-        return ((shifted >= 0.0f) ? pos : neg) - zeroOffset;
-    }
-
-    void updateToneStack(const Settings& s, bool force) noexcept
+    void updateVoicing(const Settings& s, bool force) noexcept
     {
         const bool changed = force
             || s.model != last.model
@@ -283,84 +386,126 @@ private:
 
         last = s;
 
-        const double bassDb = (s.bass - 5.0) * 2.2;
-        const double midDb  = (s.mid - 5.0) * 2.4;
-        const double trebDb = (s.treble - 5.0) * 2.2;
-        const double presDb = (s.presence - 5.0) * 1.9;
+        const double bassDb = (s.bass - 5.0) * 2.0;
+        const double midDb  = (s.mid - 5.0) * 2.2;
+        const double trebDb = (s.treble - 5.0) * 2.0;
+        const double presDb = (s.presence - 5.0) * 1.8;
 
-        double inHpFreq = 70.0;
-        double interHpFreq = 110.0;
-        double interLpFreq = 6800.0;
-        double bassFreq = 115.0;
-        double midFreq = 650.0;
-        double midBaseDb = 0.0;
-        double trebFreq = 2600.0;
-        double presFreq = 3800.0;
-        double outLpFreq = 9200.0;
+        // Per-amp circuit-accurate coupling HPFs, Miller capacitance LPFs, tone stack, and speaker impedance thump
+        double inHpF = 70.0, inLpF = 8500.0;
+        double s1Hp = 65.0,  s1Lp = 6800.0;
+        double s2Hp = 110.0, s2Lp = 6200.0;
+        double s3Hp = 160.0, s3Lp = 5600.0;
+        double s4Hp = 140.0, s4Lp = 5400.0;
+
+        double bassF = 110.0, midF = 650.0, midBase = 0.0, trebF = 2500.0, presF = 3800.0;
+        double resF = 95.0, resDb = 2.0, outLpF = 7200.0;
 
         switch (s.model)
         {
             case 0: // Blackface Clean
-                inHpFreq = 65.0; interHpFreq = 95.0; interLpFreq = 7600.0;
-                bassFreq = 110.0; midFreq = 520.0; midBaseDb = -3.0; trebFreq = 2800.0; presFreq = 4200.0;
+                inHpF = 60.0; inLpF = 10500.0;
+                s1Hp = 55.0; s1Lp = 9500.0; s2Hp = 85.0; s2Lp = 8200.0;
+                bassF = 105.0; midF = 500.0; midBase = -3.2; trebF = 2700.0; presF = 4200.0;
+                resF = 98.0; resDb = 1.8; outLpF = 8800.0;
                 break;
+
             case 1: // Showstage Clean
-                inHpFreq = 52.0; interHpFreq = 75.0; interLpFreq = 8600.0;
-                bassFreq = 98.0; midFreq = 480.0; midBaseDb = -2.2; trebFreq = 3000.0; presFreq = 4800.0;
-                outLpFreq = 11000.0;
+                inHpF = 48.0; inLpF = 12000.0;
+                s1Hp = 45.0; s1Lp = 11500.0; s2Hp = 65.0; s2Lp = 10500.0;
+                bassF = 95.0; midF = 460.0; midBase = -2.0; trebF = 2900.0; presF = 4600.0;
+                resF = 90.0; resDb = 2.0; outLpF = 10500.0;
                 break;
+
             case 2: // Tweed Deluxe
-                inHpFreq = 75.0; interHpFreq = 125.0; interLpFreq = 5600.0;
-                bassFreq = 125.0; midFreq = 720.0; midBaseDb = 2.8; trebFreq = 2250.0; presFreq = 3300.0;
-                outLpFreq = 7800.0;
+                inHpF = 72.0; inLpF = 7800.0;
+                s1Hp = 70.0; s1Lp = 6200.0; s2Hp = 115.0; s2Lp = 5200.0;
+                bassF = 120.0; midF = 700.0; midBase = 2.6; trebF = 2200.0; presF = 3300.0;
+                resF = 108.0; resDb = 2.4; outLpF = 6500.0;
                 break;
+
             case 3: // British Chime
-                inHpFreq = 85.0; interHpFreq = 140.0; interLpFreq = 7400.0;
-                bassFreq = 120.0; midFreq = 880.0; midBaseDb = 1.0; trebFreq = 3100.0; presFreq = 4600.0;
+                inHpF = 80.0; inLpF = 9800.0;
+                s1Hp = 75.0; s1Lp = 8200.0; s2Hp = 130.0; s2Lp = 7200.0;
+                bassF = 115.0; midF = 860.0; midBase = 1.2; trebF = 3000.0; presF = 4500.0;
+                resF = 110.0; resDb = 1.6; outLpF = 8000.0;
                 break;
-            case 4: // Boutique ODS
-                inHpFreq = 80.0; interHpFreq = 145.0; interLpFreq = 5800.0;
-                bassFreq = 115.0; midFreq = 760.0; midBaseDb = 3.2; trebFreq = 2400.0; presFreq = 3600.0;
-                outLpFreq = 8200.0;
+
+            case 4: // Boutique ODS (velvety smooth vocal midrange)
+                inHpF = 78.0; inLpF = 7600.0;
+                s1Hp = 75.0; s1Lp = 6000.0; s2Hp = 125.0; s2Lp = 5200.0; s3Hp = 145.0; s3Lp = 4800.0;
+                bassF = 112.0; midF = 740.0; midBase = 3.0; trebF = 2350.0; presF = 3600.0;
+                resF = 96.0; resDb = 2.2; outLpF = 6800.0;
                 break;
+
             case 5: // Plexi Super Lead
-                inHpFreq = 95.0; interHpFreq = 175.0; interLpFreq = 6400.0;
-                bassFreq = 130.0; midFreq = 820.0; midBaseDb = 2.2; trebFreq = 2500.0; presFreq = 3900.0;
+                inHpF = 90.0; inLpF = 8200.0;
+                s1Hp = 95.0; s1Lp = 6600.0; s2Hp = 160.0; s2Lp = 5600.0; s3Hp = 150.0; s3Lp = 5200.0;
+                bassF = 122.0; midF = 800.0; midBase = 2.2; trebF = 2450.0; presF = 3900.0;
+                resF = 98.0; resDb = 2.5; outLpF = 7000.0;
                 break;
-            case 6: // Hot-Rod 80s Lead (tight upper-mid bite, vocal harmonic sustain)
-                inHpFreq = 115.0; interHpFreq = 215.0; interLpFreq = 6300.0;
-                bassFreq = 115.0; midFreq = 960.0; midBaseDb = 2.6; trebFreq = 2850.0; presFreq = 4400.0;
+
+            case 6: // Hot-Rod 80s Lead
+                inHpF = 110.0; inLpF = 7800.0;
+                s1Hp = 115.0; s1Lp = 6000.0; s2Hp = 195.0; s2Lp = 5100.0; s3Hp = 175.0; s3Lp = 4800.0;
+                bassF = 112.0; midF = 920.0; midBase = 2.4; trebF = 2750.0; presF = 4200.0;
+                resF = 92.0; resDb = 2.4; outLpF = 6600.0;
                 break;
-            case 7: // Modern High-Gain
-                inHpFreq = 120.0; interHpFreq = 230.0; interLpFreq = 6000.0;
-                bassFreq = 105.0; midFreq = 700.0; midBaseDb = -1.8; trebFreq = 2700.0; presFreq = 4300.0;
+
+            case 7: // Modern High-Gain (Dual-Recto thickness without fizz)
+                inHpF = 115.0; inLpF = 7200.0;
+                s1Hp = 115.0; s1Lp = 5800.0; s2Hp = 210.0; s2Lp = 5000.0;
+                s3Hp = 185.0; s3Lp = 4600.0; s4Hp = 130.0; s4Lp = 4800.0;
+                bassF = 102.0; midF = 680.0; midBase = -1.6; trebF = 2600.0; presF = 4100.0;
+                resF = 85.0; resDb = 3.0; outLpF = 6400.0;
                 break;
+
             case 8: // Tight Metal 100
-                inHpFreq = 165.0; interHpFreq = 310.0; interLpFreq = 5700.0;
-                bassFreq = 100.0; midFreq = 920.0; midBaseDb = 1.4; trebFreq = 2900.0; presFreq = 4500.0;
+                inHpF = 150.0; inLpF = 7000.0;
+                s1Hp = 155.0; s1Lp = 5600.0; s2Hp = 270.0; s2Lp = 4900.0;
+                s3Hp = 220.0; s3Lp = 4500.0; s4Hp = 150.0; s4Lp = 4700.0;
+                bassF = 98.0; midF = 880.0; midBase = 1.4; trebF = 2750.0; presF = 4300.0;
+                resF = 88.0; resDb = 2.6; outLpF = 6400.0;
                 break;
+
             case 9: // Studio Console DI
-                inHpFreq = 35.0; interHpFreq = 40.0; interLpFreq = 16000.0;
-                bassFreq = 100.0; midFreq = 900.0; midBaseDb = 0.0; trebFreq = 3500.0; presFreq = 7500.0;
-                outLpFreq = 17500.0;
+                inHpF = 35.0; inLpF = 17500.0;
+                bassF = 100.0; midF = 900.0; midBase = 0.0; trebF = 3500.0; presF = 7500.0;
+                resF = 80.0; resDb = 0.0; outLpF = 17500.0;
                 break;
-            default: // 10: Prophesy EL34 (tight 145 Hz rack cut, aggressive 1.9 kHz thrash snarl, crisp EL34 presence)
-                inHpFreq = 145.0; interHpFreq = 275.0; interLpFreq = 6600.0;
-                bassFreq = 115.0; midFreq = 1350.0; midBaseDb = 3.4; trebFreq = 2950.0; presFreq = 4700.0;
-                outLpFreq = 9600.0;
+
+            case 10: // Prophesy EL34
+                inHpF = 135.0; inLpF = 7600.0;
+                s1Hp = 140.0; s1Lp = 6000.0; s2Hp = 245.0; s2Lp = 5200.0;
+                s3Hp = 195.0; s3Lp = 4900.0; s4Hp = 140.0; s4Lp = 5100.0;
+                bassF = 112.0; midF = 1280.0; midBase = 3.0; trebF = 2850.0; presF = 4400.0;
+                resF = 92.0; resDb = 2.4; outLpF = 6800.0;
+                break;
+
+            default: // 11: EV-5149 (EVH 5150: tight 100 Hz input, 5.1 kHz Miller fizz control, woody 780 Hz growl, 82 Hz 6L6 Resonance!)
+                inHpF = 105.0; inLpF = 7400.0;
+                s1Hp = 105.0; s1Lp = 5800.0; s2Hp = 190.0; s2Lp = 5000.0;
+                s3Hp = 175.0; s3Lp = 4600.0; s4Hp = 135.0; s4Lp = 4900.0;
+                bassF = 96.0; midF = 780.0; midBase = 2.2; trebF = 2550.0; presF = 3950.0;
+                resF = 82.0; resDb = 3.2; outLpF = 6500.0;
                 break;
         }
 
-        inHp.setHighPass(oversampledRate, inHpFreq, 0.707);
-        brightFilter.setHighShelf(oversampledRate, 2400.0, 0.75, 4.5);
-        interStageHp.setHighPass(oversampledRate, interHpFreq, 0.707);
-        interStageLp.setLowPass(oversampledRate, interLpFreq, 0.707);
+        inHp.setHighPass(oversampledRate, inHpF, 0.707);
+        inLp.setLowPass(oversampledRate, inLpF, 0.707);
+        brightFilter.setHighShelf(oversampledRate, 2300.0, 0.75, 3.8);
 
-        bassFilter.setLowShelf(oversampledRate, bassFreq, 0.85, bassDb);
-        midFilter.setPeaking(oversampledRate, midFreq, 0.85, midDb + midBaseDb);
-        trebleFilter.setHighShelf(oversampledRate, trebFreq, 0.80, trebDb);
-        presenceFilter.setHighShelf(oversampledRate, presFreq, 0.75, presDb);
-        outTransformerLp.setLowPass(oversampledRate, outLpFreq, 0.707);
+        stages[0].configure(oversampledRate, s1Hp, s1Lp);
+        stages[1].configure(oversampledRate, s2Hp, s2Lp);
+        stages[2].configure(oversampledRate, s3Hp, s3Lp);
+        stages[3].configure(oversampledRate, s4Hp, s4Lp);
+
+        bassFilter.setLowShelf(oversampledRate, bassF, 0.85, bassDb);
+        midFilter.setPeaking(oversampledRate, midF, 0.85, midDb + midBase);
+        trebleFilter.setHighShelf(oversampledRate, trebF, 0.80, trebDb);
+        speakerResonance.setPeaking(oversampledRate, resF, 1.55, resDb);
+        presenceFilter.setHighShelf(oversampledRate, presF, 0.75, presDb);
+        outTransformerLp.setLowPass(oversampledRate, outLpF, 0.707);
     }
 
     double baseSampleRate = 48000.0;
@@ -369,9 +514,11 @@ private:
     juce::AudioBuffer<float> monoBuffer;
 
     Settings last{};
-    Biquad inHp, brightFilter, interStageHp, interStageLp;
-    Biquad bassFilter, midFilter, trebleFilter, presenceFilter, outTransformerLp;
-    DcBlocker dcStage1, dcStage2, dcPower;
+    Biquad inHp, inLp, brightFilter;
+    TriodeStage stages[4];
+    Biquad bassFilter, midFilter, trebleFilter;
+    Biquad speakerResonance, presenceFilter, outTransformerLp;
+    DcBlocker dcPower;
 
     float sagEnv = 0.0f;
     float sagAttack = 0.99f;

@@ -36,18 +36,19 @@ Download `OpenRig-Guitar-Studio-vX.Y.Z-macOS-Universal.zip`:
 1. **Input & Gate**: Input Trim (-24 to +24 dB), smooth hysteresis Noise Gate, and live lock-free YIN Chromatic Tuner.
 2. **Pre-FX 1 — Comp / Boost / Wah**: Optical Comp, Studio FET, Clean Boost, Auto-Wah Filter, and **1776** (1176-style ultra-fast FET limiting amp).
 3. **Pre-FX 2 — Drive / Fuzz**: Green OD, Blues Drive, Rodent Dist, Vintage Fuzz, **Unicorn** (Klon Centaur-style dual-path transparent germanium overdrive), and **Octave Fuzz** (Octavia full-wave octave-up + touch-sensitive Fuzz Face).
-4. **Amplifier (11 Built-in 4x-Oversampled Voicings + Neural Amp Modeler `.nam` Loader)**:
-   - Built-in amps: *Blackface Clean*, *Showstage Clean*, *Tweed Deluxe*, *British Chime*, *Boutique ODS*, *Plexi Super Lead*, *Hot-Rod 80s Lead*, *Modern High-Gain*, *Tight Metal 100*, *Studio Console DI*, and *Prophesy EL34*.
+4. **Amplifier (12 Built-in 4x-Oversampled Voicings + Neural Amp Modeler `.nam` Loader)**:
+   - Built-in amps: *Blackface Clean*, *Showstage Clean*, *Tweed Deluxe*, *British Chime*, *Boutique ODS*, *Plexi Super Lead*, *Hot-Rod 80s Lead*, *Modern High-Gain*, *Tight Metal 100*, *Studio Console DI*, *Prophesy EL34*, and **EV-5149** (EVH 5150-style 4-stage preamp with authentic 39kΩ cold clipper & 6L6 Resonance/Presence).
+   - Circuit-inspired 12AX7 triode modeling with dynamic grid-conduction bias shift, inter-stage Miller capacitance filtering, and speaker-impedance resonance for organic, fizz-free tube saturation.
    - **Load NAM**: Load any `.nam` neural capture (WaveNet, A2 fast-path, LSTM, ConvNet, Linear) with automatic sample-rate resampling, -18 dB loudness normalization, and interactive Gain/Bright/EQ/Master tone shaping.
 5. **Cabinet & Mic Simulator (8 Built-in IRs + Custom IR Loader)**:
    - *1x12 Open Vintage*, *1x12 Boutique EVM*, *2x12 British Blue*, *2x12 Stage Twin*, *4x10 Tweed Combo*, *4x12 Classic Green*, *4x12 Modern V30*, *Studio Direct*, plus `.wav`/`.aif`/`.flac` user IR loading.
-   - Off-Axis mic tone, Low/High Cut, and Stereo Room ambience.
-6. **Post-FX 1 — Modulation**: Stereo Chorus, Vintage Tremolo, Analog Phaser, Rotary Speaker, and **Optical Vibe** (4-stage asymmetric photocell Uni-Vibe swirl).
+   - Steep 36 dB/oct speaker cone rolloff, cone-fizz notch, Off-Axis mic tone, Low/High Cut, and tight dry Studio Room ambience.
+6. **Post-FX 1 — Modulation**: Stereo Chorus, Vintage Tremolo, Analog Phaser, Rotary Speaker, **Optical Vibe** (4-stage asymmetric photocell Uni-Vibe swirl), and **Micro** (Eventide H3000-style MicroPitch stereo Wet/Dry/Wet detuner).
 7. **Post-FX 2 — Delay**: Tape Echo (with wow/flutter + tape saturation), Analog BBD, and Stereo Ping-Pong with DAW tempo sync.
-8. **Post-FX 3 — Reverb**: Spring Tank, Studio Plate, and Ambient Hall.
+8. **Post-FX 3 — Reverb**: Studio pre-delayed Spring Tank, Studio Plate, and Ambient Hall with clean low-cut and smooth console-send mix taper.
 9. **Output**: Master Output level, -0.3 dBFS Brickwall Limiter, and stereo LED meters.
 
-Includes **40 searchable factory presets** across 9 categories plus **`[User]` presets** saved automatically to your `Documents\OpenRig Presets` folder on Microsoft Windows or `~/Documents/OpenRig Presets` on macOS (selectable via the preset dropdown, `<`/`>` arrows, `"User"` category filter, and keyword search), and a live interactive signal-chain bar (double-click any group to toggle).
+Includes **41 searchable factory presets** (including **`My Pal Ed`**, **`Rust in Thrash (EL34)`**, and **`Gypsy Haze (Plexi Vibe)`**) across 9 categories plus **`[User]` presets** saved automatically to your `Documents\OpenRig Presets` folder on Microsoft Windows or `~/Documents/OpenRig Presets` on macOS (selectable via the preset dropdown, `<`/`>` arrows, `"User"` category filter, and keyword search), and a live interactive signal-chain bar (double-click any group to toggle).
 
 ---
 
