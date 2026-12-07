@@ -298,17 +298,17 @@ public:
                 sagAmount = 0.07f; outputComp = 0.83f;
                 break;
 
-            default: // 11: EV-5149 (EVH 5150-style 4-stage w/ authentic 39k cold clipper + 6L6 Resonance/Presence)
+            default: // 11: EV-5149 (Variac'd Brown Sound -> 5150: open ringing chords, 39k cold clipper, spongy power-tube bloom!)
                 numStages = 4;
-                d1 = 1.95f + gCurve * 5.4f;
-                d2 = 1.50f + gCurve * 3.4f;
-                d3 = 1.35f + gCurve * 2.4f; // 39k cold clipper stage!
-                d4 = 1.15f + gCurve * 1.85f;
-                b1 = 0.10f; b2 = -0.08f; b3 = -0.34f; b4 = 0.08f; // V2A cold-biased near cutoff!
-                gridShift = 0.22f;
+                d1 = 1.60f + gCurve * 4.3f;
+                d2 = 1.25f + gCurve * 2.7f;
+                d3 = 1.20f + gCurve * 2.1f; // 39k cold clipper stage: chewy even-order harmonic grind & chord clarity
+                d4 = 1.00f + gCurve * 1.45f;
+                b1 = 0.11f; b2 = -0.08f; b3 = -0.30f; b4 = 0.09f;
+                gridShift = 0.24f;
                 stage3ColdClipper = true;
-                powerDrive = 1.15f + mNorm * 1.85f; // warm muscular 6L6GC power section
-                sagAmount = 0.13f; outputComp = 0.84f;
+                powerDrive = 1.35f + mNorm * 2.45f; // Variac'd power section drives warm, spongy, blooming harmonic saturation!
+                sagAmount = 0.24f; outputComp = 0.86f;
                 break;
         }
 
@@ -482,12 +482,12 @@ private:
                 resF = 92.0; resDb = 2.4; outLpF = 6800.0;
                 break;
 
-            default: // 11: EV-5149 (EVH 5150: tight 100 Hz input, 5.1 kHz Miller fizz control, woody 780 Hz growl, 82 Hz 6L6 Resonance!)
-                inHpF = 105.0; inLpF = 7400.0;
-                s1Hp = 105.0; s1Lp = 5800.0; s2Hp = 190.0; s2Lp = 5000.0;
-                s3Hp = 175.0; s3Lp = 4600.0; s4Hp = 135.0; s4Lp = 4900.0;
-                bassF = 96.0; midF = 780.0; midBase = 2.2; trebF = 2550.0; presF = 3950.0;
-                resF = 82.0; resDb = 3.2; outLpF = 6500.0;
+            default: // 11: EV-5149 (open Brown Sound upper-mid chime, 920 Hz woody bark, 92 Hz cab thump, smooth 7.2 kHz transformer)
+                inHpF = 115.0; inLpF = 8200.0;
+                s1Hp = 110.0; s1Lp = 6600.0; s2Hp = 185.0; s2Lp = 5800.0;
+                s3Hp = 165.0; s3Lp = 5400.0; s4Hp = 125.0; s4Lp = 5600.0;
+                bassF = 102.0; midF = 920.0; midBase = 2.8; trebF = 2500.0; presF = 3850.0;
+                resF = 92.0; resDb = 2.6; outLpF = 7200.0;
                 break;
         }
 

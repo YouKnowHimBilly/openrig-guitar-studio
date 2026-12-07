@@ -240,27 +240,25 @@ public:
         const float g = std::clamp(gainPct, 0.0f, 100.0f) * 0.01f;
         const float outGain = std::pow(10.0f, levelDb / 20.0f);
 
-        // 2x oversampled clipping core (prevents aliased fuzz/distortion hash before the amp!)
         const float s0 = 0.5f * (prevIn + x);
         const float s1 = x;
         prevIn = x;
 
-        float y0 = 0.0f;
-        float y1 = 0.0f;
         if (type == 4) // Unicorn: Centaur dual-path clean + germanium clip
         {
             const float cleanPath = cleanWarmth.process(x) * ((1.0f - 0.65f * g) * (1.12f + 0.48f * (1.0f - g)));
             const float d0 = processCore(s0, type, g);
             const float d1 = processCore(s1, type, g);
-            const float dirty = (aaDownLp.process(d0), aaDownLp.process(d1));
+            (void) aaDownLp.process(d0);
+            const float dirty = aaDownLp.process(d1);
             const float dirtyMix = 0.20f + 0.88f * g;
             float summed = postTone.process(cleanPath + dirty * dirtyMix * 0.70f);
             summed = std::tanh(summed * 0.62f) / 0.62f;
             return summed * outGain;
         }
 
-        y0 = aaDownLp.process(processCore(s0, type, g));
-        y1 = aaDownLp.process(processCore(s1, type, g));
+        (void) aaDownLp.process(processCore(s0, type, g));
+        const float y1 = aaDownLp.process(processCore(s1, type, g));
         const float toned = postTone.process(y1);
         return toned * outGain;
     }

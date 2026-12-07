@@ -253,17 +253,17 @@ inline const std::vector<FactoryPreset>& getFactoryPresets()
 
         // --- ROCK ---
         {
-            "My Pal Ed", "Rock", "eddie van halen evh 5150 ev-5149 brown sound micropitch micro eventide h3000 panama unchained balance eruption hot for teacher",
+            "My Pal Ed", "Rock", "eddie van halen evh vh1 5150 ev-5149 brown sound echoplex micropitch micro eventide h3000 runnin with the devil unchained panama eruption",
             {
-                { inputTrim, 1.0f }, { gatePower, 1.0f }, { gateThreshold, -48.0f },
-                { compPower, 0.0f }, { compMode, 4.0f }, { compSustain, 40.0f }, { compLevel, 1.5f },
-                { drivePower, 0.0f }, { driveType, 4.0f }, { driveGain, 22.0f }, { driveTone, 60.0f }, { driveLevel, 2.0f },
-                { ampPower, 1.0f }, { ampModel, 11.0f }, { ampGain, 6.4f }, { ampBass, 5.8f },
-                { ampMid, 6.8f }, { ampTreble, 6.4f }, { ampPresence, 6.6f }, { ampMaster, 7.2f }, { ampBright, 1.0f },
-                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 22.0f }, { cabLowCut, 82.0f }, { cabHighCut, 7400.0f }, { cabRoom, 14.0f },
-                { modPower, 1.0f }, { modType, 5.0f }, { modRate, 2.2f }, { modDepth, 42.0f }, { modMix, 46.0f },
-                { delayPower, 1.0f }, { delayType, 0.0f }, { delayTime, 325.0f }, { delayFeedback, 22.0f }, { delayMix, 14.0f },
-                { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 38.0f }, { reverbTone, 54.0f }, { reverbMix, 9.0f },
+                { inputTrim, 0.5f }, { gatePower, 1.0f }, { gateThreshold, -52.0f },
+                { compPower, 1.0f }, { compMode, 2.0f }, { compSustain, 28.0f }, { compLevel, 2.0f },
+                { drivePower, 0.0f }, { driveType, 4.0f }, { driveGain, 26.0f }, { driveTone, 60.0f }, { driveLevel, 2.0f },
+                { ampPower, 1.0f }, { ampModel, 11.0f }, { ampGain, 6.2f }, { ampBass, 5.2f },
+                { ampMid, 7.4f }, { ampTreble, 6.8f }, { ampPresence, 7.0f }, { ampMaster, 8.2f }, { ampBright, 1.0f },
+                { cabPower, 1.0f }, { cabModel, 5.0f }, { cabMicPos, 16.0f }, { cabLowCut, 85.0f }, { cabHighCut, 7600.0f }, { cabRoom, 18.0f },
+                { modPower, 1.0f }, { modType, 5.0f }, { modRate, 1.8f }, { modDepth, 18.0f }, { modMix, 16.0f },
+                { delayPower, 1.0f }, { delayType, 0.0f }, { delayTime, 305.0f }, { delayFeedback, 14.0f }, { delayMix, 21.0f },
+                { reverbPower, 1.0f }, { reverbType, 1.0f }, { reverbDecay, 56.0f }, { reverbTone, 58.0f }, { reverbMix, 16.0f },
                 { outputLevel, -0.5f }, { limiterPower, 1.0f }
             }
         },
