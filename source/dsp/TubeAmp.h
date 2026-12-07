@@ -176,139 +176,139 @@ public:
 
         const float gNorm = std::clamp(s.gain, 0.0f, 10.0f) * 0.1f;
         const float mNorm = std::clamp(s.master, 0.0f, 10.0f) * 0.1f;
-        // Musical logarithmic/audio-taper gain curve (smooth clean-to-mean sweep, never instant square-wave)
-        const float gCurve = 0.15f + 0.85f * (0.45f * gNorm + 0.55f * gNorm * gNorm);
+        // Full, responsive tube-amp gain taper: juicy saturation from 4-7, singing liquid sustain 8-10
+        const float gCurve = 0.22f + 0.78f * std::pow(gNorm, 0.82f);
 
-        // Per-amp gain staging (carefully calibrated inter-stage attenuation -> lush tube bloom, ZERO chainsaw fizz!)
+        // Per-amp gain staging (full harmonic gain & sustain, kept smooth by per-stage Miller LPFs + cab rolloff!)
         int numStages = 2;
-        float d1 = 1.6f, d2 = 1.4f, d3 = 0.0f, d4 = 0.0f;
+        float d1 = 2.4f, d2 = 2.0f, d3 = 0.0f, d4 = 0.0f;
         float b1 = 0.08f, b2 = -0.06f, b3 = 0.07f, b4 = -0.05f;
         float gridShift = 0.16f;
         bool stage3ColdClipper = false;
-        float powerDrive = 1.15f;
+        float powerDrive = 1.35f;
         float sagAmount = 0.14f;
-        float outputComp = 0.90f;
+        float outputComp = 0.88f;
         bool isDirectConsole = false;
 
         switch (s.model)
         {
-            case 0: // Blackface Clean
+            case 0: // Blackface Clean (sparkling clean 2-4, juicy breakup 5-8, singing blues 9-10)
                 numStages = 2;
-                d1 = 1.15f + gCurve * 2.4f;
-                d2 = 0.95f + gCurve * 1.45f;
-                b1 = 0.06f; b2 = -0.04f; gridShift = 0.10f;
-                powerDrive = 0.85f + mNorm * 1.25f;
-                sagAmount = 0.12f; outputComp = 0.96f;
-                break;
-
-            case 1: // Showstage Clean (ultra-clean Twin/Showman headroom)
-                numStages = 2;
-                d1 = 0.95f + gCurve * 1.65f;
-                d2 = 0.85f + gCurve * 0.95f;
-                b1 = 0.03f; b2 = -0.02f; gridShift = 0.05f;
-                powerDrive = 0.72f + mNorm * 0.95f;
-                sagAmount = 0.05f; outputComp = 1.02f;
-                break;
-
-            case 2: // Tweed Deluxe (woody saggy 5E3 breakup)
-                numStages = 2;
-                d1 = 1.55f + gCurve * 4.2f;
+                d1 = 1.45f + gCurve * 4.4f;
                 d2 = 1.25f + gCurve * 2.8f;
-                b1 = 0.14f; b2 = -0.10f; gridShift = 0.24f;
-                powerDrive = 1.05f + mNorm * 2.1f;
-                sagAmount = 0.30f; outputComp = 0.90f;
+                b1 = 0.06f; b2 = -0.04f; gridShift = 0.11f;
+                powerDrive = 1.00f + mNorm * 1.75f;
+                sagAmount = 0.12f; outputComp = 0.94f;
                 break;
 
-            case 3: // British Chime (Class-A EL84 sparkle)
+            case 1: // Showstage Clean (high-headroom stage clean, warm push when cranked)
                 numStages = 2;
-                d1 = 1.35f + gCurve * 3.4f;
-                d2 = 1.15f + gCurve * 2.2f;
+                d1 = 1.15f + gCurve * 2.8f;
+                d2 = 1.00f + gCurve * 1.8f;
+                b1 = 0.03f; b2 = -0.02f; gridShift = 0.06f;
+                powerDrive = 0.82f + mNorm * 1.35f;
+                sagAmount = 0.05f; outputComp = 1.00f;
+                break;
+
+            case 2: // Tweed Deluxe (rich woody saggy 5E3 roar)
+                numStages = 2;
+                d1 = 2.20f + gCurve * 7.2f;
+                d2 = 1.85f + gCurve * 5.0f;
+                b1 = 0.14f; b2 = -0.10f; gridShift = 0.24f;
+                powerDrive = 1.30f + mNorm * 2.85f;
+                sagAmount = 0.28f; outputComp = 0.86f;
+                break;
+
+            case 3: // British Chime (Class-A EL84 sparkle & cranked Vox grind)
+                numStages = 2;
+                d1 = 1.90f + gCurve * 6.0f;
+                d2 = 1.65f + gCurve * 4.2f;
                 b1 = 0.10f; b2 = -0.07f; gridShift = 0.18f;
-                powerDrive = 0.95f + mNorm * 1.85f;
-                sagAmount = 0.18f; outputComp = 0.92f;
+                powerDrive = 1.20f + mNorm * 2.55f;
+                sagAmount = 0.18f; outputComp = 0.88f;
                 break;
 
-            case 4: // Boutique ODS (creamy singing Dumble-style overdrive)
+            case 4: // Boutique ODS (thick velvety singing Dumble-style overdrive)
                 numStages = 3;
-                d1 = 1.45f + gCurve * 3.8f;
-                d2 = 1.15f + gCurve * 2.5f;
-                d3 = 1.05f + gCurve * 1.9f;
+                d1 = 2.15f + gCurve * 6.8f;
+                d2 = 1.75f + gCurve * 4.8f;
+                d3 = 1.50f + gCurve * 3.6f;
                 b1 = 0.09f; b2 = -0.07f; b3 = 0.06f; gridShift = 0.20f;
-                powerDrive = 0.95f + mNorm * 1.55f;
-                sagAmount = 0.15f; outputComp = 0.88f;
+                powerDrive = 1.20f + mNorm * 2.20f;
+                sagAmount = 0.15f; outputComp = 0.84f;
                 break;
 
-            case 5: // Plexi Super Lead (100W EL34 open rock crunch)
+            case 5: // Plexi Super Lead (100W EL34 classic British rock roar & singing sustain)
                 numStages = 3;
-                d1 = 1.65f + gCurve * 4.4f;
-                d2 = 1.25f + gCurve * 2.6f;
-                d3 = 1.05f + gCurve * 1.6f;
+                d1 = 2.50f + gCurve * 7.8f;
+                d2 = 1.95f + gCurve * 5.2f;
+                d3 = 1.55f + gCurve * 3.4f;
                 b1 = 0.12f; b2 = -0.09f; b3 = 0.08f; gridShift = 0.22f;
-                powerDrive = 1.15f + mNorm * 2.25f;
-                sagAmount = 0.19f; outputComp = 0.86f;
+                powerDrive = 1.45f + mNorm * 2.95f;
+                sagAmount = 0.19f; outputComp = 0.82f;
                 break;
 
-            case 6: // Hot-Rod 80s Lead (modded JCM800 tight rock & shred)
+            case 6: // Hot-Rod 80s Lead (modded JCM800 tight crunch & searing 80s shred)
                 numStages = 3;
-                d1 = 1.95f + gCurve * 5.2f;
-                d2 = 1.45f + gCurve * 3.2f;
-                d3 = 1.20f + gCurve * 2.3f;
+                d1 = 3.00f + gCurve * 9.2f;
+                d2 = 2.35f + gCurve * 6.4f;
+                d3 = 1.90f + gCurve * 4.6f;
                 b1 = 0.13f; b2 = -0.10f; b3 = 0.09f; gridShift = 0.20f;
-                powerDrive = 1.10f + mNorm * 1.85f;
-                sagAmount = 0.12f; outputComp = 0.84f;
+                powerDrive = 1.40f + mNorm * 2.50f;
+                sagAmount = 0.12f; outputComp = 0.80f;
                 break;
 
-            case 7: // Modern High-Gain (90s Dual-Rectifier thick roaring metal)
+            case 7: // Modern High-Gain (90s Dual-Rectifier massive saturated metal wall)
                 numStages = 4;
-                d1 = 2.05f + gCurve * 5.4f;
-                d2 = 1.45f + gCurve * 3.1f;
-                d3 = 1.20f + gCurve * 2.2f;
-                d4 = 1.10f + gCurve * 1.65f;
+                d1 = 3.20f + gCurve * 9.8f;
+                d2 = 2.40f + gCurve * 6.4f;
+                d3 = 1.95f + gCurve * 4.6f;
+                d4 = 1.60f + gCurve * 3.4f;
                 b1 = 0.12f; b2 = -0.10f; b3 = 0.14f; b4 = -0.08f; gridShift = 0.18f;
-                powerDrive = 1.05f + mNorm * 1.55f;
-                sagAmount = 0.10f; outputComp = 0.82f;
+                powerDrive = 1.35f + mNorm * 2.25f;
+                sagAmount = 0.10f; outputComp = 0.78f;
                 break;
 
-            case 8: // Tight Metal 100 (surgical modern high-gain/djent)
+            case 8: // Tight Metal 100 (ferocious surgical modern metal / djent)
                 numStages = 4;
-                d1 = 2.20f + gCurve * 5.8f;
-                d2 = 1.50f + gCurve * 3.2f;
-                d3 = 1.25f + gCurve * 2.3f;
-                d4 = 1.10f + gCurve * 1.75f;
+                d1 = 3.50f + gCurve * 10.6f;
+                d2 = 2.55f + gCurve * 6.8f;
+                d3 = 2.05f + gCurve * 4.8f;
+                d4 = 1.65f + gCurve * 3.6f;
                 b1 = 0.10f; b2 = -0.09f; b3 = 0.12f; b4 = -0.07f; gridShift = 0.14f;
-                powerDrive = 1.00f + mNorm * 1.35f;
-                sagAmount = 0.05f; outputComp = 0.80f;
+                powerDrive = 1.25f + mNorm * 2.00f;
+                sagAmount = 0.05f; outputComp = 0.76f;
                 break;
 
             case 9: // Studio Console DI
                 isDirectConsole = true;
-                d1 = 0.80f + gNorm * 1.8f;
-                powerDrive = 0.80f + mNorm * 0.80f;
+                d1 = 0.85f + gNorm * 2.2f;
+                powerDrive = 0.85f + mNorm * 0.90f;
                 outputComp = 1.00f;
                 break;
 
-            case 10: // Prophesy EL34 (tight rack preamp -> cranked EL34 100/100)
+            case 10: // Prophesy EL34 (razor-tight Megadeth thrash crunch -> cranked EL34 100/100)
                 numStages = 4;
-                d1 = 2.00f + gCurve * 5.2f;
-                d2 = 1.45f + gCurve * 3.0f;
-                d3 = 1.15f + gCurve * 2.1f;
-                d4 = 1.05f + gCurve * 1.55f;
+                d1 = 3.10f + gCurve * 9.4f;
+                d2 = 2.35f + gCurve * 6.2f;
+                d3 = 1.85f + gCurve * 4.4f;
+                d4 = 1.50f + gCurve * 3.2f;
                 b1 = 0.09f; b2 = -0.08f; b3 = 0.09f; b4 = -0.06f; gridShift = 0.13f;
-                powerDrive = 1.22f + mNorm * 2.15f; // assertive EL34 push-pull harmonic bark
-                sagAmount = 0.07f; outputComp = 0.83f;
+                powerDrive = 1.50f + mNorm * 2.85f;
+                sagAmount = 0.07f; outputComp = 0.80f;
                 break;
 
-            default: // 11: EV-5149 (Variac'd Brown Sound -> 5150: open ringing chords, 39k cold clipper, spongy power-tube bloom!)
+            default: // 11: EV-5149 (Explosive Variac'd Brown Sound -> full 5150 lead roar!)
                 numStages = 4;
-                d1 = 1.60f + gCurve * 4.3f;
-                d2 = 1.25f + gCurve * 2.7f;
-                d3 = 1.20f + gCurve * 2.1f; // 39k cold clipper stage: chewy even-order harmonic grind & chord clarity
-                d4 = 1.00f + gCurve * 1.45f;
+                d1 = 2.85f + gCurve * 8.6f;
+                d2 = 2.25f + gCurve * 5.8f;
+                d3 = 2.00f + gCurve * 4.6f; // 39k cold-clipper stage: explosive harmonic pinch & woody crunch!
+                d4 = 1.60f + gCurve * 3.4f;
                 b1 = 0.11f; b2 = -0.08f; b3 = -0.30f; b4 = 0.09f;
-                gridShift = 0.24f;
+                gridShift = 0.22f;
                 stage3ColdClipper = true;
-                powerDrive = 1.35f + mNorm * 2.45f; // Variac'd power section drives warm, spongy, blooming harmonic saturation!
-                sagAmount = 0.24f; outputComp = 0.86f;
+                powerDrive = 1.55f + mNorm * 2.95f;
+                sagAmount = 0.22f; outputComp = 0.82f;
                 break;
         }
 
@@ -334,13 +334,13 @@ public:
                 continue;
             }
 
-            // Cascaded 12AX7 preamp stages with Miller LPF + inter-stage attenuation
+            // Cascaded 12AX7 preamp stages with Miller LPF + natural inter-stage coupling
             x = stages[0].process(x, d1, b1, gridShift, false);
-            x = stages[1].process(x * 0.68f, d2, b2, gridShift, false);
+            x = stages[1].process(x * 0.84f, d2, b2, gridShift, false);
             if (numStages >= 3)
-                x = stages[2].process(x * 0.62f, d3, b3, gridShift, stage3ColdClipper);
+                x = stages[2].process(x * 0.80f, d3, b3, gridShift, stage3ColdClipper);
             if (numStages >= 4)
-                x = stages[3].process(x * 0.64f, d4, b4, gridShift * 0.85f, false);
+                x = stages[3].process(x * 0.82f, d4, b4, gridShift * 0.85f, false);
 
             // Passive-voiced Amp Tone Stack
             x = bassFilter.process(x);

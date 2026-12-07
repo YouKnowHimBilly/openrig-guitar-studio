@@ -274,59 +274,59 @@ private:
         {
             case 0: // Green OD: smooth soft-diode TS808 overdrive + clean blend
             {
-                const float drive = 1.4f + g * 16.0f;
-                const float clipped = std::tanh(s * drive) * 0.84f;
-                shaped = 0.74f * clipped + 0.26f * s;
+                const float drive = 1.8f + g * 24.0f;
+                const float clipped = std::tanh(s * drive) * 0.86f;
+                shaped = 0.78f * clipped + 0.22f * s;
                 break;
             }
             case 1: // Blues Drive: warm transparent asymmetric breakup
             {
-                const float drive = 1.2f + g * 12.0f;
-                const float d = s * drive + 0.10f * g;
+                const float drive = 1.5f + g * 18.0f;
+                const float d = s * drive + 0.12f * g;
                 shaped = (d >= 0.0f)
-                    ? std::tanh(d * 0.88f)
-                    : (std::tanh(d * 1.14f) * 0.88f);
-                shaped *= 0.84f;
+                    ? std::tanh(d * 0.90f)
+                    : (std::tanh(d * 1.16f) * 0.88f);
+                shaped *= 0.86f;
                 break;
             }
             case 2: // Rodent Distortion: smooth-knee slew-limited hard clip (thick, never fizzy)
             {
-                const float drive = 2.4f + g * 28.0f;
+                const float drive = 3.2f + g * 44.0f;
                 const float d = s * drive;
-                shaped = std::tanh(d * 1.15f) * 0.72f + (d / (1.0f + std::abs(d))) * 0.28f;
-                shaped *= 0.76f;
+                shaped = std::tanh(d * 1.20f) * 0.74f + (d / (1.0f + std::abs(d))) * 0.26f;
+                shaped *= 0.80f;
                 break;
             }
             case 3: // Vintage Fuzz: germanium-style wooly warm sustain
             {
-                const float drive = 3.2f + g * 38.0f;
+                const float drive = 4.2f + g * 58.0f;
                 const float d = s * drive;
-                const float biased = d + 0.24f * std::abs(d) * g;
-                shaped = std::tanh(biased * 0.92f) - 0.10f * std::tanh(biased * 1.8f);
-                shaped *= 0.78f;
+                const float biased = d + 0.26f * std::abs(d) * g;
+                shaped = std::tanh(biased * 0.95f) - 0.12f * std::tanh(biased * 1.9f);
+                shaped *= 0.80f;
                 break;
             }
             case 4: // Unicorn dirty path (germanium diodes)
             {
-                const float drive = 1.4f + g * g * 20.0f + g * 6.0f;
+                const float drive = 1.8f + g * g * 28.0f + g * 8.0f;
                 const float pushed = s * drive;
-                const float pos = std::tanh(pushed * 1.02f) * 0.78f + 0.22f * (pushed / (1.0f + std::abs(pushed)));
-                const float neg = std::tanh(pushed * 0.90f) * 0.80f + 0.20f * (pushed / (1.0f + std::abs(pushed)));
+                const float pos = std::tanh(pushed * 1.05f) * 0.78f + 0.22f * (pushed / (1.0f + std::abs(pushed)));
+                const float neg = std::tanh(pushed * 0.92f) * 0.80f + 0.20f * (pushed / (1.0f + std::abs(pushed)));
                 shaped = (pushed >= 0.0f) ? pos : neg;
                 break;
             }
             default: // 5: Octave Fuzz (Octavia full-wave octave-up + touch-sensitive Fuzz Face)
             {
-                const float fuzzDrive = 2.4f + g * 32.0f;
+                const float fuzzDrive = 3.2f + g * 48.0f;
                 const float ffRaw = s * fuzzDrive;
                 const float ffClipped = (ffRaw >= 0.0f)
-                    ? std::tanh(ffRaw * 1.10f)
-                    : (std::tanh(ffRaw * 0.88f) * 0.92f);
+                    ? std::tanh(ffRaw * 1.12f)
+                    : (std::tanh(ffRaw * 0.90f) * 0.92f);
 
-                const float octIn = octPreBand.process(s) * (2.0f + g * 18.0f);
+                const float octIn = octPreBand.process(s) * (2.4f + g * 24.0f);
                 const float rectified = octDcBlocker.process(std::abs(std::tanh(octIn)));
-                const float octaveMix = 0.26f + 0.48f * g;
-                shaped = (ffClipped * 0.74f + rectified * octaveMix * 0.82f) * 0.82f;
+                const float octaveMix = 0.28f + 0.50f * g;
+                shaped = (ffClipped * 0.74f + rectified * octaveMix * 0.84f) * 0.84f;
                 break;
             }
         }
