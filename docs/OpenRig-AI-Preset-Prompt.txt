@@ -1,7 +1,7 @@
 ================================================================================
 OPENRIG GUITAR STUDIO — AI PRESET GENERATOR SPECIFICATION (FOR GEMINI / LLMs)
 ================================================================================
-Plugin: OpenRig Guitar Studio (v1.6.0+)
+Plugin: OpenRig Guitar Studio (v1.6.2+)
 Author: Brian DiMaria & Gemini 4 Neon
 GitHub: https://github.com/YouKnowHimBilly/openrig-guitar-studio
 
@@ -26,9 +26,21 @@ OUTPUT RULES:
    inside the `value` attribute.
 4. Boolean switches use `0` (Off) or `1` (On).
 5. Choice/dropdown parameters use their 0-based integer index (`0`, `1`, `2`, ...).
-6. Keep levels musical:
-   - Avoid excessive Reverb Mix (typically 4–14% for rhythm/lead, 24–42% for
-     surf/ambient, 0% / off for tight thrash/metal).
+6. Keep levels & voicing musical (calibrated for OpenRig v1.6.2+ DSP):
+   - Amps use circuit-modeled 12AX7 stages with inter-stage Miller capacitance
+     filtering, dynamic grid-conduction sag, and speaker-impedance thump:
+     * `amp_gain` around `2.4–4.0` for clean, `4.8–6.6` for crunch/rock/Brown
+       Sound, and `7.2–8.6` for high-gain metal/lead.
+     * `amp_master` around `6.0–7.2` for tight modern tones, or `7.4–8.5` to
+       push spongy power-tube bloom & saturation.
+   - Cabs already feature a 36 dB/oct acoustic speaker cone rolloff and cone-fizz
+     notch: keep `cab_high_cut` around `7000–7600 Hz` for crunch/rock/metal/lead,
+     and `8500–12000 Hz` for sparkling clean/funk.
+   - `cab_room` (`8–22%`) adds dry studio early-reflection air without washing out.
+   - `POST 3: REVERB` has studio pre-delay (12 ms Spring / 24 ms Plate / 38 ms
+     Hall) and a clean low-cut: use `6–16%` `reverb_mix` for rhythm/lead,
+     `28–42%` for surf/shoegaze/ambient, and `0` (`reverb_power="0"`) for tight
+     thrash/metal.
    - Keep `limiter_power` set to `1` and `output_level` around `-1.5` to `0.5`
      so presets stay balanced in a DAW mix.
 7. Suggest a clean filename (e.g., `Texas_Flood_Blues.openrig`) and briefly
@@ -57,7 +69,7 @@ comp_power       : bool   0 or 1                 Default: 0
 comp_mode        : int    0 to 4                 Default: 0
                    0 = Optical Comp    (smooth warm LA-2A-style sustain)
                    1 = Studio FET      (fast punchy studio compression)
-                   2 = Clean Boost     (transparent JFET push with top-end sheen)
+                   2 = Clean Boost     (transparent JFET / Echoplex-style push)
                    3 = Auto-Wah Filter (funky dynamic envelope filter / wah)
                    4 = 1776            (1176-style ultra-fast FET limiting amp,
                                         4:1 -> 20:1 "all-buttons" punch)
@@ -65,12 +77,12 @@ comp_sustain     : float  0.0 to 100.0   (%)     Default: 45.0
                    (Compression amount / Boost drive / Auto-Wah sensitivity)
 comp_level       : float  -12.0 to 18.0  (dB)    Default: 2.0
 
---- 3. PRE-FX 2: DRIVE / FUZZ ---
+--- 3. PRE-FX 2: DRIVE / FUZZ (2x OVERSAMPLED) ---
 drive_power      : bool   0 or 1                 Default: 0
 drive_type       : int    0 to 5                 Default: 0
                    0 = Green OD     (Tube Screamer mid-hump tightener / boost)
                    1 = Blues Drive  (transparent asymmetric warm breakup)
-                   2 = Rodent Dist  (ProCo Rat aggressive hard-clip distortion)
+                   2 = Rodent Dist  (ProCo Rat thick slew-limited distortion)
                    3 = Vintage Fuzz (wooly germanium fuzz wall)
                    4 = Unicorn      (Klon Centaur dual-path clean + germanium OD)
                    5 = Octave Fuzz  (Roger Mayer Octavia octave-up + Fuzz Face)
@@ -92,7 +104,8 @@ amp_model        : int    0 to 11                Default: 0
                    8  = Tight Metal 100   (modern surgical high-gain / djent precision)
                    9  = Studio Console DI (clean warm transformer direct console preamp)
                    10 = Prophesy EL34     (rack-preamp thrash clarity -> cranked EL34 100/100)
-                   11 = EV-5149           (EVH 5150-style 4-stage w/ 39k cold clipper + 6L6 Resonance)
+                   11 = EV-5149           (EVH 5150 / Variac'd Brown Sound: 4-stage w/ 39k
+                                           cold clipper, woody 920 Hz growl, & 6L6 bloom)
 amp_gain         : float  0.0 to 10.0            Default: 4.2
 amp_bass         : float  0.0 to 10.0            Default: 5.2
 amp_mid          : float  0.0 to 10.0            Default: 5.0
@@ -101,7 +114,7 @@ amp_presence     : float  0.0 to 10.0            Default: 5.0
 amp_master       : float  0.0 to 10.0            Default: 6.0
 amp_bright       : bool   0 or 1                 Default: 0
 
---- 5. CABINET & MIC SIMULATOR ---
+--- 5. CABINET & MIC SIMULATOR (36 dB/oct ACOUSTIC CONE MODEL) ---
 cab_power        : bool   0 or 1                 Default: 1
 cab_model        : int    0 to 7                 Default: 0
                    0 = 1x12 Open Vintage  (warm airy American combo)
@@ -109,13 +122,13 @@ cab_model        : int    0 to 7                 Default: 0
                    2 = 2x12 British Blue  (chimey Alnico top end)
                    3 = 2x12 Stage Twin    (wide punchy clean/surf projection)
                    4 = 4x10 Tweed Combo   (snappy woody blues/country/funk)
-                   5 = 4x12 Classic Green (woody closed-back classic rock stack)
+                   5 = 4x12 Classic Green (Celestion Greenback — EVH / Plexi woody crunch)
                    6 = 4x12 Modern V30    (tight aggressive upper-mid rock/metal)
                    7 = Studio Direct      (full-range DI / console cab bypass)
 cab_mic_pos      : float  0.0 to 100.0   (%)     Default: 25.0
                    (0 = bright on-axis, 100 = warm/dark off-axis)
 cab_low_cut      : float  20.0 to 250.0  (Hz)    Default: 65.0
-cab_high_cut     : float  3000.0 to 18000.0 (Hz) Default: 9500.0
+cab_high_cut     : float  3000.0 to 18000.0 (Hz) Default: 7800.0
 cab_room         : float  0.0 to 100.0   (%)     Default: 14.0
 
 --- 6. POST-FX 1: MODULATION ---
@@ -126,9 +139,9 @@ mod_type         : int    0 to 5                 Default: 0
                    2 = Analog Phaser
                    3 = Rotary Speaker (Leslie-style dual-speed horn/drum)
                    4 = Optical Vibe   (1969 Uni-Vibe 4-stage photocell swirl)
-                   5 = Micro          (Eventide H3000 MicroPitch stereo detuner:
-                                       Depth = ±2..22 cents [42% = ±9c EVH],
-                                       Rate = stereo micro-delay spread)
+                   5 = Micro          (Eventide H3000 MicroPitch stereo Wet/Dry/Wet detuner:
+                                       Depth = ±2..22 cents [18% subtle VH1, 42% = ±9c EVH],
+                                       Rate = stereo micro-delay spread [3–14ms L / 12–30ms R])
 mod_rate         : float  0.1 to 10.0    (Hz)    Default: 1.4
 mod_depth        : float  0.0 to 100.0   (%)     Default: 45.0
 mod_mix          : float  0.0 to 100.0   (%)     Default: 38.0
@@ -144,12 +157,12 @@ delay_sync       : bool   0 or 1                 Default: 0
 delay_feedback   : float  0.0 to 90.0    (%)     Default: 36.0
 delay_mix        : float  0.0 to 100.0   (%)     Default: 26.0
 
---- 8. POST-FX 3: REVERB ---
+--- 8. POST-FX 3: REVERB (PRE-DELAYED STUDIO AUX SEND) ---
 reverb_power     : bool   0 or 1                 Default: 1
 reverb_type      : int    0 to 2                 Default: 0
-                   0 = Spring Tank  (vintage amp spring reverb)
-                   1 = Studio Plate (smooth studio plate reverb)
-                   2 = Ambient Hall (lush expansive hall)
+                   0 = Spring Tank  (12 ms pre-delay vintage amp spring reverb)
+                   1 = Studio Plate (24 ms pre-delay smooth studio plate reverb)
+                   2 = Ambient Hall (38 ms pre-delay lush expansive hall)
 reverb_decay     : float  0.0 to 100.0   (%)     Default: 42.0
 reverb_tone      : float  0.0 to 100.0   (%)     Default: 58.0
 reverb_mix       : float  0.0 to 100.0   (%)     Default: 12.0
@@ -165,14 +178,14 @@ VALID EXAMPLE `.openrig` FILE TEMPLATE
 <OpenRigState customIrPath="" customNamPath="">
   <PARAM id="input_trim" value="0.5"/>
   <PARAM id="gate_power" value="1"/>
-  <PARAM id="gate_threshold" value="-58.0"/>
+  <PARAM id="gate_threshold" value="-56.0"/>
   <PARAM id="comp_power" value="1"/>
   <PARAM id="comp_mode" value="4"/>
-  <PARAM id="comp_sustain" value="48.0"/>
+  <PARAM id="comp_sustain" value="44.0"/>
   <PARAM id="comp_level" value="2.0"/>
   <PARAM id="drive_power" value="1"/>
   <PARAM id="drive_type" value="4"/>
-  <PARAM id="drive_gain" value="44.0"/>
+  <PARAM id="drive_gain" value="42.0"/>
   <PARAM id="drive_tone" value="58.0"/>
   <PARAM id="drive_level" value="2.5"/>
   <PARAM id="amp_power" value="1"/>
@@ -182,14 +195,14 @@ VALID EXAMPLE `.openrig` FILE TEMPLATE
   <PARAM id="amp_mid" value="5.8"/>
   <PARAM id="amp_treble" value="6.0"/>
   <PARAM id="amp_presence" value="5.6"/>
-  <PARAM id="amp_master" value="6.8"/>
+  <PARAM id="amp_master" value="7.0"/>
   <PARAM id="amp_bright" value="0"/>
   <PARAM id="cab_power" value="1"/>
   <PARAM id="cab_model" value="0"/>
-  <PARAM id="cab_mic_pos" value="24.0"/>
-  <PARAM id="cab_low_cut" value="70.0"/>
-  <PARAM id="cab_high_cut" value="9600.0"/>
-  <PARAM id="cab_room" value="18.0"/>
+  <PARAM id="cab_mic_pos" value="22.0"/>
+  <PARAM id="cab_low_cut" value="75.0"/>
+  <PARAM id="cab_high_cut" value="7600.0"/>
+  <PARAM id="cab_room" value="16.0"/>
   <PARAM id="mod_power" value="0"/>
   <PARAM id="mod_type" value="0"/>
   <PARAM id="mod_rate" value="1.4"/>
